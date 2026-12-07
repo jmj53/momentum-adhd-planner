@@ -1,0 +1,171 @@
+import { expect, test } from '@playwright/test';
+import { addEssayTask, BREAKDOWN, mockClaude, MONDAY_9AM, openTab, setApiKey } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: MONDAY_9AM });
+  await page.goto('/');
+});
+
+test('first run shows a welcome card that opens the task editor', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: "Let's get one thing moving" })).toBeVisible();
+  await page.getByRole('button', { name: 'Add a task' }).click();
+  await expect(page.getByLabel('What do you need to do?')).toBeVisible();
+});
+
+test('AI breaks a task into steps, and the steps are scheduled before the deadline', async ({ page }) => {
+  const api = await mockClaude(page);
+  await setApiKey(page);
+  await addEssayTask(page);
+
+  // The request carried the task and asked for structured JSON.
+  expect(api.bodies).toHaveLength(1);
+  expect(JSON.stringify(api.bodies[0].messages)).toContain('History essay');
+  expect(api.bodies[0].model).toBe('claude-opus-5-5');
+
+  await expect(page.getByRole('heading', { name: 'History essay' })).toBeVisible();
+  for (const s of BREAKDOWN.subtasks) await expect(page.getByText(s.title, { exact: true })).toBeVisible();
+
+  await openTab(page, 'Today');
+  const now = page.getByTestId('now-card');
+  await expect(now).toContainText('Outline main arguments');
+  await expect(now).toContainText('Open a blank doc and type the essay title');
+  await expect(now).toContainText('If I reach for my phone');
+
+  await openTab(page, 'Week');
+  await expect(page.getByTestId('day')).toHaveCount(7);
+  // Hard task: a movement block is scheduled before it.
+  await expect(page.locator('.block.kind-movement').first()).toBeVisible();
+  // 145 min of work spread over more than one day (120 min per task per day cap).
+  const daysWithFocus = await page.getByTestId('day').filter({ has: page.locator('.block.kind-focus') }).count();
+  expect(daysWithFocus).toBeGreaterThanOrEqual(2);
+  await expect(page.getByText("Some work didn't fit")).toHaveCount(0);
+});
+
+test('focus session teaches the app how long things take', async ({ page }) => {
+  await mockClaude(page);
+  await setApiKey(page);
+  await addEssayTask(page);
+  await openTab(page, 'Today');
+
+  await page.getByRole('button', { name: /^Start / }).click();
+  await expect(page.getByRole('heading', { name: 'Outline main arguments' })).toBeVisible();
+  await expect(page.getByTestId('clock')).toHaveText('25:00');
+
+  // It takes 40 minutes instead of the estimated 25.
+  await page.clock.fastForward('40:00');
+  await expect(page.getByText("Time's up")).toBeVisible();
+  await expect(page.getByTestId('clock')).toHaveText('+15:00');
+  await page.getByRole('button', { name: 'Finished this step' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Step done.' })).toBeVisible();
+  await expect(page.getByTestId('error-pct')).toHaveText('+60%');
+  await expect(page.getByText(/writing time multiplier went from ×1\.00 to ×1\.\d\d/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to today' }).click();
+
+  await openTab(page, 'Insights');
+  await expect(page.getByTestId('factor-writing')).toHaveText(/×1\.\d\d/);
+  await expect(page.getByText('guessed 25 min, took 40 min')).toBeVisible();
+});
+
+test('"Just 5 minutes" and "I\'m stuck" help with starting', async ({ page }) => {
+  await mockClaude(page);
+  await setApiKey(page);
+  await addEssayTask(page);
+  await openTab(page, 'Today');
+  await page.getByRole('button', { name: 'Just 5 minutes' }).click();
+  await expect(page.getByTestId('clock')).toHaveText('5:00');
+
+  await page.getByRole('button', { name: "I'm stuck" }).click();
+  await page.getByLabel("What's in the way?").fill("I don't know where to begin");
+  await page.getByRole('button', { name: 'Help me start' }).click();
+  await expect(page.getByText('Write one sentence about what the essay is about')).toBeVisible();
+  await expect(page.getByText('You only need five minutes')).toBeVisible();
+
+  await page.clock.fastForward('03:00');
+  await page.getByRole('button', { name: 'Stop for now' }).click();
+  await openTab(page, 'Tasks');
+  await expect(page.getByText('3 min / 25 min')).toBeVisible();
+});
+
+test('schedule feedback in plain language updates settings and the plan', async ({ page }) => {
+  const api = await mockClaude(page);
+  await setApiKey(page);
+  await addEssayTask(page);
+  await openTab(page, 'Week');
+  await page.getByLabel('Schedule feedback').fill('Keep Friday evenings free');
+  await page.getByRole('button', { name: 'Update my plan' }).click();
+  await expect(page.getByText('Done. Friday evenings are now free.')).toBeVisible();
+  expect(JSON.stringify(api.bodies.at(-1)!.messages)).toContain('Keep Friday evenings free');
+
+  await openTab(page, 'Settings');
+  await expect(page.getByText('Friday evening off: Friday 17:00–23:59')).toBeVisible();
+});
+
+test('imported calendar events block time', async ({ page }) => {
+  await mockClaude(page);
+  await setApiKey(page);
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'UID:class1', 'DTSTART:20261207T090000', 'DTEND:20261207T120000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', 'SUMMARY:Biology lecture', 'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  await page.getByLabel('Import .ics file').setInputFiles({ name: 'cal.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) });
+  await expect(page.getByText(/Imported 4 calendar events/)).toBeVisible();
+
+  await addEssayTask(page);
+  await openTab(page, 'Week');
+  const today = page.getByTestId('day').first();
+  await expect(today).toContainText('Biology lecture');
+  // First focus block today starts after class + 10 min buffer.
+  await expect(today.locator('.block.kind-focus').first().locator('.time')).toHaveText(/^12:10/);
+});
+
+test('a missing or rejected API key gives a friendly message', async ({ page }) => {
+  await openTab(page, 'Tasks');
+  await page.getByRole('button', { name: '+ New task' }).click();
+  await page.getByLabel('What do you need to do?').fill('Laundry');
+  await page.getByRole('button', { name: 'Break it down for me' }).click();
+  await expect(page.getByRole('alert')).toContainText('Add your Anthropic API key in Settings');
+
+  await mockClaude(page, { status: 401 });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await setApiKey(page);
+  await openTab(page, 'Tasks');
+  await page.getByRole('button', { name: '+ New task' }).click();
+  await page.getByLabel('What do you need to do?').fill('Laundry');
+  await page.getByRole('button', { name: 'Break it down for me' }).click();
+  await expect(page.getByRole('alert')).toContainText('Your API key was rejected');
+});
+
+test('tasks can be added by hand without the assistant, and data survives a reload', async ({ page }) => {
+  await openTab(page, 'Tasks');
+  await page.getByRole('button', { name: '+ New task' }).click();
+  await page.getByLabel('What do you need to do?').fill('Clean room');
+  await page.getByRole('button', { name: '+ Add step' }).click();
+  await page.getByLabel('Step 1', { exact: true }).fill('Pick up clothes');
+  await page.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.getByRole('alert')).toContainText('tiny first step');
+  await page.getByLabel('Tiny first step (under 2 minutes)').fill('Put on music');
+  await page.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.getByRole('heading', { name: 'Clean room' })).toBeVisible();
+
+  await page.reload();
+  await openTab(page, 'Tasks');
+  await expect(page.getByRole('heading', { name: 'Clean room' })).toBeVisible();
+  await page.getByRole('checkbox').first().click(); // the task moves to Finished, so check() can't re-verify it
+  await expect(page.getByRole('heading', { name: 'Clean room' })).toHaveCount(0);
+  await page.getByRole('button', { name: /Show finished/ }).click();
+  await expect(page.getByRole('heading', { name: 'Clean room' })).toBeVisible();
+});
+
+test('the plan exports to a calendar file', async ({ page }) => {
+  await mockClaude(page);
+  await setApiKey(page);
+  await addEssayTask(page);
+  await openTab(page, 'Week');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export to calendar' }).click()]);
+  expect(download.suggestedFilename()).toBe('momentum-plan.ics');
+  const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
+  expect(text).toContain('BEGIN:VCALENDAR');
+  expect(text).toContain('SUMMARY:History essay: Outline main arguments');
+});

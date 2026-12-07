@@ -1,0 +1,13 @@
+{
+  "name": "Momentum: ADHD Planner",
+  "short_name": "Momentum",
+  "description": "An ADHD-friendly planner that learns how long things really take you.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#4f6df5",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
