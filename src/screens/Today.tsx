@@ -11,7 +11,7 @@ export function Today({ onStartFocus, goTo }: { onStartFocus: (t: FocusTarget) =
   const t = now();
   const plan = state.plan;
   const { current, next } = currentAndNext(plan, t);
-  const todays = (plan?.blocks ?? []).filter((b) => sameDay(new Date(b.start), t) && b.end > t.toISOString());
+  const todays = (plan?.blocks ?? []).filter((b) => b.kind !== 'break' && sameDay(new Date(b.start), t) && b.end > t.toISOString());
   const openTasks = state.tasks.filter((x) => !x.completedAt);
 
   const focusBlock = current?.kind === 'focus' ? current : next?.kind === 'focus' ? next : (plan?.blocks ?? []).find((b) => b.kind === 'focus' && b.start > t.toISOString());

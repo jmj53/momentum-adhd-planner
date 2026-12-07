@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { demoState } from '../lib/demo';
 import { importIcs } from '../lib/ics';
 import { exportData, hydrate, initialState } from '../lib/state';
 import { addDays, fmtDay, fmtTime, startOfDay, uid } from '../lib/time';
@@ -178,6 +179,7 @@ export function SettingsScreen() {
         <div className="row">
           <button onClick={download}>Download backup</button>
           <label className="file button">Restore backup<input type="file" accept="application/json,.json" onChange={onBackup} /></label>
+          <button onClick={() => { if (confirm('Replace your data with sample tasks and history?')) { dispatch({ type: 'replaceState', state: demoState(now(), { apiKey: s.apiKey, model: s.model }) }); setMsg('Demo data loaded. Check Today, Week, and Insights.'); } }}>Load demo data</button>
           <button className="danger" onClick={() => { if (confirm('Erase all tasks, history, and settings in this browser?')) dispatch({ type: 'replaceState', state: initialState() }); }}>Erase everything</button>
         </div>
       </div>
