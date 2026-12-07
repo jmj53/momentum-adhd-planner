@@ -1,0 +1,124 @@
+# Momentum: an ADHD productivity assistant
+
+Momentum is a planner for people with ADHD who procrastinate because they can't tell how long things will take. It breaks big tasks into small steps with Claude, schedules those steps into your real week around your classes, sleep, and movement, and **learns your personal time-estimation error** from every focus session so the next plan is more realistic.
+
+It started as a reminders app proposal. After [researching what actually helps people with ADHD get work done](docs/RESEARCH.md), the design moved toward the three things mainstream tools don't help with: **starting** tasks, **estimating** time, and the **shame spiral** after a missed plan.
+
+> **Demo:** see [docs/DEMO_PLAN.md](docs/DEMO_PLAN.md) for the walkthrough script. Video link: _add after recording_.
+
+## What it does
+
+| Problem (from the research) | What Momentum does |
+|---|---|
+| Time blindness: estimates are off, and by a different amount for each person | Learns a per-category **time multiplier** from your estimate vs actual time, and plans future work with it. Insights shows whether the correction is helping. |
+| Big, distant deadlines don't feel real (delay aversion) | AI breaks tasks into concrete steps; the scheduler spreads them over several days (max per task per day) and starts early. |
+| Hard to start | Every task has a **tiny first step** and an **if-then plan** ("If I reach for my phone, then I will…"). "Just 5 minutes" button. "I'm stuck" asks Claude for an even smaller step. |
+| Time is invisible | Focus mode: a big shrinking ring timer, the current step, and nothing else. |
+| Exercise helps focus short-term | A movement block is scheduled right before the day's most demanding block. |
+| Late body clock, poor sleep | Fixed wake time and a protected wind-down window; no work is ever scheduled in it. |
+| Missed plans pile up into guilt | No streaks, no red "overdue" walls. Unfinished work is quietly rescheduled. Kind wording throughout. |
+| Schedules need adjusting | Tell the assistant in plain words ("keep Friday evenings free", "days are too packed") and it changes the settings and re-plans. |
+
+Other features: import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, backups, dark mode, installable on a phone (PWA), works offline except for the AI features.
+
+## Quick start
+
+Requires Node.js 20+.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Then open **Settings**:
+
+1. **API key.** The assistant uses Claude through your own Anthropic API key. Create one at [console.anthropic.com](https://console.anthropic.com) → API Keys and paste it into Settings. It is stored only in your browser and sent only to Anthropic.
+2. **Sleep and work hours.** Set wake time, bedtime, and when you're willing to work.
+3. **Calendar.** Export your calendar as `.ics` (Google Calendar: Settings → Import & export → Export) and import it.
+4. Or press **Load demo data** to explore with sample tasks and two weeks of history.
+
+To install on a phone, deploy (below), open the site in your phone's browser, and choose "Add to Home Screen".
+
+## How the time learning works
+
+For every finished step, Momentum records your estimate and the real time from the focus timer. For each category (writing, coding, study, …):
+
+```
+multiplier = exp( weighted average of log(actual / estimate) )
+```
+
+- Log ratios make "took twice as long" and "took half as long" cancel evenly.
+- Recent steps count more (half-life of 10 steps), since habits change.
+- With little data, a category borrows your overall multiplier, and the overall multiplier is pulled toward 1.0, so one weird session can't wreck the plan.
+- The multiplier is limited to ×0.5 – ×4.
+
+The scheduler multiplies each step's estimate by it, splits the result into focus blocks (whose length also adapts to how long you really stay focused), and places them earliest-deadline-first into free time. Insights replays your history to show the average error of your raw guesses vs. the corrected ones.
+
+Code: [`src/lib/estimation.ts`](src/lib/estimation.ts), [`src/lib/scheduler.ts`](src/lib/scheduler.ts).
+
+## Validation
+
+Correctness is checked at four levels. Details, including what each test proves and a bug the tests caught, are in [docs/VALIDATION.md](docs/VALIDATION.md).
+
+| Level | Tool | What it covers |
+|---|---|---|
+| Unit tests | Vitest | Estimation math, scheduler rules, calendar parsing, state, AI output sanitizing |
+| Property-based tests | fast-check | Scheduler invariants over thousands of random weeks (no overlaps, no work during classes or wind-down, deadlines met, caps respected, no work lost), ICS export → import round trip, multiplier bounds |
+| Component tests | Testing Library | Screens rendered with a fake assistant |
+| End-to-end tests | Playwright | Full user flows in a real browser on desktop and phone sizes, with the Claude API mocked at the network level and a controlled clock |
+| Live AI checks | Vitest + real API | The real model's output is sensible (step counts, if-then format, feedback mapped to the right setting) |
+
+```bash
+npm test               # unit + property + component tests
+npm run test:coverage  # same, with coverage report
+npm run test:e2e       # Playwright (builds the app first)
+npm run test:all       # typecheck + all of the above
+ANTHROPIC_API_KEY=sk-ant-... npm run test:live   # optional, calls the real API (costs a few cents)
+```
+
+CI runs typecheck, unit, and e2e tests on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Project structure
+
+```
+src/
+  lib/            pure logic, no React (fully unit-tested)
+    estimation.ts   time-multiplier learning, backtest, adaptive focus length
+    scheduler.ts    weekly planner
+    ics.ts          calendar import/export (RFC 5545 subset)
+    ai.ts           Claude prompts, schemas, output sanitizing
+    state.ts        reducer + persistence
+    timer.ts        focus timer math
+    demo.ts         sample data
+  screens/        Today, Tasks, Focus, Week, Insights, Settings
+  store.tsx       React context: state, auto-replan, assistant
+tests/
+  unit/           Vitest unit, property, and component tests
+  e2e/            Playwright end-to-end tests
+  live/           optional checks against the real Claude API
+docs/
+  RESEARCH.md     research summary and how it shaped the design
+  VALIDATION.md   validation strategy and results
+  DEMO_PLAN.md    demo video script
+```
+
+## Deploying
+
+The CI workflow also publishes the app to GitHub Pages on every push to `main`. One-time setup: in the GitHub repo, go to **Settings → Pages → Source** and pick **GitHub Actions**. `npm run build` produces a static site in `dist/` that can be hosted anywhere.
+
+## Security and privacy
+
+- All data lives in your browser's localStorage. Nothing is sent anywhere except the text of a task, step, or schedule request sent to Anthropic when you use an AI feature.
+- The API key is called from the browser (`dangerouslyAllowBrowser`). That is acceptable here because it's a single-user app holding the user's own key on their own device. Don't host a copy with a key baked in, and don't use this pattern for a multi-user app (that needs a small server that holds the key).
+- Backups never include the API key.
+
+## Limitations and future work
+
+- Calendar sync is by .ics file import, not live Google Calendar sync (live sync needs a Google Cloud OAuth app).
+- No Canvas integration or app blocking yet (both from the original proposal); body doubling was left out because the evidence is weak.
+- Time zones: calendar times with a TZID are treated as local time, which is fine for one user in one zone.
+- Notifications for upcoming blocks would help but need a push setup.
+
+## Credits
+
+Built for the Agentic Programming final project (Fall 2026) with Claude Code. Research sources are listed in [docs/RESEARCH.md](docs/RESEARCH.md).

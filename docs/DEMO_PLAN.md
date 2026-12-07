@@ -1,0 +1,69 @@
+# Demo plan: video walkthrough (about 7 minutes)
+
+The project is graded on **ambition**, **how complete the validation is**, and **how clear the demo is**. The video should hit all three: the personal problem and the research (why), the app working on real data (what), and the tests running (proof).
+
+## Before recording
+
+- [ ] `npm install`, then `npm run build && npx vite preview --port 4173` (production build, so the service worker and install prompt work). Or use the GitHub Pages link.
+- [ ] Paste your API key in Settings. Check one "Break it down" works.
+- [ ] In Settings, press **Load demo data**. This gives two weeks of history (writing runs ~1.6× long, reading is accurate) and a week of tasks and classes.
+- [ ] Have a real assignment ready to add live (something from one of your current classes).
+- [ ] Have a small `.ics` export of your real calendar ready (or use the demo's classes).
+- [ ] Terminal open in the project folder, font size large.
+- [ ] Browser zoom ~125%. Close other tabs and notifications.
+- [ ] Optional: phone with the app installed from the Pages link, for a 10-second clip.
+
+Recording: OBS or the Windows Game Bar (Win+Alt+R) for the screen; record voice separately if easier. Keep each segment as its own clip so retakes are cheap.
+
+## Script
+
+### 1. The problem (0:00–0:45)
+**Show:** the README title, or just you talking.
+**Say:** I have ADHD. My pattern: I can't estimate how long work will take, so I can't split it into sittings, so I put it off and do it all at once and end up wrecked. The original proposal was a reminders app. Before building, I researched what actually helps.
+
+### 2. What the research said (0:45–1:45)
+**Show:** `docs/RESEARCH.md` summary table, scroll slowly.
+**Say:** three to four highlights, each tied to a feature:
+- Time estimation is impaired in ADHD and the error differs per person → the app *learns my* error instead of a fixed buffer.
+- If-then plans (implementation intentions) improved self-control in ADHD studies → every task gets a tiny first step and an if-then plan.
+- Exercise improves executive function short-term → movement before the hardest block.
+- Delayed sleep is common → a protected wind-down.
+- A 2026 study found productivity tools help with finishing, not with starting, estimating, or emotions → that's what Momentum focuses on, with no streaks and no guilt.
+Mention what was cut and why: body doubling (weak evidence), Canvas and app blocking (time).
+
+### 3. Adding a real task with Claude (1:45–3:00)
+**Show:** Tasks → + New task. Type a real assignment, set a deadline, add a note. Press **Break it down for me**.
+**Point out:** concrete steps with estimates, the under-2-minute first step, the if-then options (pick one), the kind encouragement line. Point at the line "Based on your history (×1.4), Momentum will plan …" — the estimates are adjusted by the learned multiplier. Edit one step to show you stay in control. Save.
+
+### 4. The week plan (3:00–4:00)
+**Show:** Week tab.
+**Point out:** classes as Busy blocks (imported from .ics; show Settings → Import briefly), work spread across days instead of one marathon, a movement block before a hard block, wind-down every night, the daily focus total per day.
+**Then:** type feedback, e.g. "Keep Wednesday evenings free, I have work" → Update my plan. Show the reply and the plan changing. Show the new no-work time in Settings.
+
+### 5. Focus mode and learning (4:00–5:15)
+**Show:** Today → the next block card (first step and if-then plan visible) → **Just 5 minutes** (explain: starting is the hardest part).
+**Show:** the ring timer. Press **I'm stuck**, type "I don't know where to start", show the smaller step.
+**Then:** press **Finished this step** (if needed, explain you're finishing early for the demo). Show the summary: your estimate, actual, signed difference, and the multiplier changing.
+**Show:** Insights: multipliers per category, and "Is the learning helping?" (raw error vs. corrected error from replaying history).
+
+### 6. How it's validated (5:15–6:30)
+**Show:** terminal.
+- `npm test` → 83 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
+- `npm run test:e2e` → 18 pass (9 flows × desktop and phone). Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
+- Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that CI runs everything on each push.
+
+### 7. Wrap-up (6:30–7:00)
+**Show:** the app on your phone (installed), or the GitHub repo page.
+**Say:** what you'd add next (live Google Calendar sync, Canvas import, notifications, a few weeks of self-study data in Insights), and what you learned building it with coding agents (writing tests first for the scheduler, property tests catching what examples miss, mocking the AI at the network level).
+
+## Backup plan
+
+If the API is slow or down while recording: the e2e tests show the full AI flows with a mocked API, and the demo data already contains the learning history. Record the AI segments separately so a slow response can be cut.
+
+## Submission checklist
+
+- [ ] Video uploaded (YouTube unlisted or IU Kaltura), link added to the top of README.md
+- [ ] Repo pushed to GitHub, CI green
+- [ ] GitHub Pages enabled (Settings → Pages → Source: GitHub Actions) and link added to README
+- [ ] Repo link submitted on Canvas

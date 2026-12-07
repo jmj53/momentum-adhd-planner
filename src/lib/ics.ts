@@ -48,7 +48,8 @@ function parseDuration(v: string): number {
 }
 
 function unescapeText(v: string): string {
-  return v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+  // Single pass, so an escaped backslash followed by "n" is not read as a newline.
+  return v.replace(/\\([\\;,nN])/g, (_m, c: string) => (c === 'n' || c === 'N' ? ' ' : c));
 }
 
 export function parseEvents(text: string): RawEvent[] {
