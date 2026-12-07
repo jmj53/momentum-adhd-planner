@@ -120,16 +120,47 @@ test('imported calendar events block time', async ({ page }) => {
   await expect(today.locator('.block.kind-focus').first().locator('.time')).toHaveText(/^12:10/);
 });
 
-test('a missing or rejected API key gives a friendly message', async ({ page }) => {
+test('with no API key, the free built-in assistant does everything and makes no network calls', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost')) calls.push(r.url()); });
+
+  await openTab(page, 'Settings');
+  await expect(page.getByTestId('assistant-mode')).toHaveText(/built-in assistant/);
+
+  // Break down a task
   await openTab(page, 'Tasks');
   await page.getByRole('button', { name: '+ New task' }).click();
-  await page.getByLabel('What do you need to do?').fill('Laundry');
+  await page.getByLabel('What do you need to do?').fill('Write a 5-page history essay');
+  await page.getByLabel('Deadline (optional)').fill('2026-12-11T17:00');
   await page.getByRole('button', { name: 'Break it down for me' }).click();
-  await expect(page.getByRole('alert')).toContainText('Add your Anthropic API key in Settings');
+  await expect(page.getByLabel('Step 2', { exact: true })).toHaveValue('Outline the main points');
+  await expect(page.getByLabel('Type')).toHaveValue('writing');
+  await page.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.getByRole('heading', { name: 'Write a 5-page history essay' })).toBeVisible();
 
+  // Get unstuck
+  await page.getByRole('button', { name: 'Focus now' }).click();
+  await page.getByRole('button', { name: "I'm stuck" }).click();
+  await page.getByLabel("What's in the way?").fill("I don't know where to start");
+  await page.getByRole('button', { name: 'Help me start' }).click();
+  await expect(page.getByText(/Write three bullet points of what you already know/)).toBeVisible();
+  await page.getByRole('button', { name: 'Stop for now' }).click();
+
+  // Schedule feedback
+  await openTab(page, 'Week');
+  await page.getByLabel('Schedule feedback').fill('Never schedule work on Friday after 5pm');
+  await page.getByRole('button', { name: 'Update my plan' }).click();
+  await expect(page.getByText(/kept Friday after 17:00 free/)).toBeVisible();
+  await openTab(page, 'Settings');
+  await expect(page.getByText('Friday after 17:00 off: Friday 17:00–23:59')).toBeVisible();
+
+  expect(calls).toEqual([]);
+});
+
+test('a rejected API key gives a friendly message', async ({ page }) => {
   await mockClaude(page, { status: 401 });
-  await page.getByRole('button', { name: 'Cancel' }).click();
   await setApiKey(page);
+  await expect(page.getByTestId('assistant-mode')).toHaveText(/Using Claude/);
   await openTab(page, 'Tasks');
   await page.getByRole('button', { name: '+ New task' }).click();
   await page.getByLabel('What do you need to do?').fill('Laundry');

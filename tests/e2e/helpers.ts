@@ -65,7 +65,7 @@ export async function mockClaude(page: Page, opts: { status?: number } = {}): Pr
 
 export async function setApiKey(page: Page) {
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByLabel('Anthropic API key').fill('sk-ant-test-not-real');
+  await page.getByLabel('Anthropic API key (optional)').fill('sk-ant-test-not-real');
 }
 
 export async function openTab(page: Page, name: 'Today' | 'Tasks' | 'Week' | 'Insights' | 'Settings') {

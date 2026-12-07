@@ -36,7 +36,7 @@ export function Today({ onStartFocus, goTo }: { onStartFocus: (t: FocusTarget) =
           <p>Add something you've been putting off. The assistant will break it into small steps and fit them into your week.</p>
           <div className="row">
             <button className="primary" onClick={() => goTo('tasks', { newTask: true })}>Add a task</button>
-            {!state.settings.apiKey && <button onClick={() => goTo('settings')}>Add API key</button>}
+            <button onClick={() => goTo('settings')}>Set sleep and work hours</button>
           </div>
         </div>
       )}

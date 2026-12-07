@@ -1,6 +1,6 @@
 # Momentum: an ADHD productivity assistant
 
-Momentum is a planner for people with ADHD who procrastinate because they can't tell how long things will take. It breaks big tasks into small steps with Claude, schedules those steps into your real week around your classes, sleep, and movement, and **learns your personal time-estimation error** from every focus session so the next plan is more realistic.
+Momentum is a planner for people with ADHD who procrastinate because they can't tell how long things will take. It breaks big tasks into small steps, schedules those steps into your real week around your classes, sleep, and movement, and **learns your personal time-estimation error** from every focus session so the next plan is more realistic.
 
 It started as a reminders app proposal. After [researching what actually helps people with ADHD get work done](docs/RESEARCH.md), the design moved toward the three things mainstream tools don't help with: **starting** tasks, **estimating** time, and the **shame spiral** after a missed plan.
 
@@ -19,6 +19,8 @@ It started as a reminders app proposal. After [researching what actually helps p
 | Missed plans pile up into guilt | No streaks, no red "overdue" walls. Unfinished work is quietly rescheduled. Kind wording throughout. |
 | Schedules need adjusting | Tell the assistant in plain words ("keep Friday evenings free", "days are too packed") and it changes the settings and re-plans. |
 
+**Free by default.** Everything works without an API key or internet connection: a built-in assistant breaks tasks down from templates (it reads sizes like "5-page", "1500 words", or "chapters 3-6"), suggests smaller steps when you're stuck, and understands schedule feedback like "no work Friday after 5pm" or "days are too packed". Adding an Anthropic API key in Settings switches to Claude, which handles unusual tasks and free-form feedback better.
+
 Other features: import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, backups, dark mode, installable on a phone (PWA), works offline except for the AI features.
 
 ## Quick start
@@ -32,9 +34,9 @@ npm run dev          # http://localhost:5173
 
 Then open **Settings**:
 
-1. **API key.** The assistant uses Claude through your own Anthropic API key. Create one at [console.anthropic.com](https://console.anthropic.com) → API Keys and paste it into Settings. It is stored only in your browser and sent only to Anthropic.
-2. **Sleep and work hours.** Set wake time, bedtime, and when you're willing to work.
-3. **Calendar.** Export your calendar as `.ics` (Google Calendar: Settings → Import & export → Export) and import it.
+1. **Sleep and work hours.** Set wake time, bedtime, and when you're willing to work.
+2. **Calendar.** Export your calendar as `.ics` (Google Calendar: Settings → Import & export → Export) and import it.
+3. **Optional: API key.** To use Claude instead of the free built-in assistant, create a key at [console.anthropic.com](https://console.anthropic.com) → API Keys and paste it into Settings. It is stored only in your browser and sent only to Anthropic. Clear it to go back to the free assistant.
 4. Or press **Load demo data** to explore with sample tasks and two weeks of history.
 
 To install on a phone, deploy (below), open the site in your phone's browser, and choose "Add to Home Screen".
@@ -62,8 +64,8 @@ Correctness is checked at four levels. Details, including what each test proves 
 
 | Level | Tool | What it covers |
 |---|---|---|
-| Unit tests | Vitest | Estimation math, scheduler rules, calendar parsing, state, AI output sanitizing |
-| Property-based tests | fast-check | Scheduler invariants over thousands of random weeks (no overlaps, no work during classes or wind-down, deadlines met, caps respected, no work lost), ICS export → import round trip, multiplier bounds |
+| Unit tests | Vitest | Estimation math, scheduler rules, calendar parsing, state, AI output sanitizing, built-in assistant rules |
+| Property-based tests | fast-check | Scheduler invariants over thousands of random weeks (no overlaps, no work during classes or wind-down, deadlines met, caps respected, no work lost), ICS export → import round trip, multiplier bounds, built-in assistant never produces invalid output for any text |
 | Component tests | Testing Library | Screens rendered with a fake assistant |
 | End-to-end tests | Playwright | Full user flows in a real browser on desktop and phone sizes, with the Claude API mocked at the network level and a controlled clock |
 | Live AI checks | Vitest + real API | The real model's output is sensible (step counts, if-then format, feedback mapped to the right setting) |
@@ -87,6 +89,7 @@ src/
     scheduler.ts    weekly planner
     ics.ts          calendar import/export (RFC 5545 subset)
     ai.ts           Claude prompts, schemas, output sanitizing
+    localAssistant.ts  free built-in assistant (rules and templates, no network)
     state.ts        reducer + persistence
     timer.ts        focus timer math
     demo.ts         sample data
@@ -108,7 +111,7 @@ The CI workflow also publishes the app to GitHub Pages on every push to `main`. 
 
 ## Security and privacy
 
-- All data lives in your browser's localStorage. Nothing is sent anywhere except the text of a task, step, or schedule request sent to Anthropic when you use an AI feature.
+- All data lives in your browser's localStorage. With no API key, nothing ever leaves your device. With a key, only the text of a task, step, or schedule request is sent to Anthropic when you use an assistant feature.
 - The API key is called from the browser (`dangerouslyAllowBrowser`). That is acceptable here because it's a single-user app holding the user's own key on their own device. Don't host a copy with a key baked in, and don't use this pattern for a multi-user app (that needs a small server that holds the key).
 - Backups never include the API key.
 

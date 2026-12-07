@@ -6,8 +6,8 @@ How we know Momentum works. The approach: keep every decision the app makes in *
 
 | Suite | Count | Result |
 |---|---|---|
-| Unit + property + component (Vitest) | 83 tests, 8 files | All pass |
-| End-to-end (Playwright) | 9 flows × 2 devices (desktop, Pixel 7) = 18 | All pass |
+| Unit + property + component (Vitest) | 112 tests, 9 files | All pass |
+| End-to-end (Playwright) | 10 flows × 2 devices (desktop, Pixel 7) = 20 | All pass |
 | Typecheck (TypeScript strict) | whole project | Clean |
 | Live AI checks | 6 tests | Run by the user with their own API key |
 
@@ -74,7 +74,21 @@ The model is never trusted blindly. Three layers:
 ANTHROPIC_API_KEY=sk-ant-... npm run test:live
 ```
 
-## 5. User interface
+## 5. Built-in assistant (no API key)
+
+[`tests/unit/localAssistant.test.ts`](../tests/unit/localAssistant.test.ts) checks the free rule-based assistant:
+
+- Task type detection on 10 realistic titles (including traps like "CS 310 final project", which is coding, not an exam).
+- Size reading: "5-page", "five page", "1,500 words", "chapters 3-6", "ch. 2, 4 and 7", and lists like "laundry, dishes and vacuum".
+- Breakdowns scale with size (a 10-page paper gets 2+ hours more than a 2-page one; one step per chapter).
+- If-then plans always in the "If …, then I will …." form.
+- "I'm stuck" responses matched to what's in the way (overwhelmed, don't know where to start, bored, tired, phone, perfectionism).
+- Schedule feedback: the same cases as the live Claude checks ("never schedule work on Friday after 5pm" → exactly one Friday 17:00 window and nothing else; "too packed" lowers the daily limit), plus weekends, whole days, daily start/end times, block and break lengths, movement on/off, several requests in one message, removing no-work times, and a clear "couldn't understand" reply that changes nothing.
+- **Properties:** for any random text, the breakdown is already in sanitized form, and feedback never produces out-of-range settings or empty time windows.
+
+An end-to-end test runs the whole flow with no API key (break down, get unstuck, schedule feedback) and asserts the browser made **zero** requests outside the app.
+
+## 6. User interface
 
 **Component tests** ([`tests/unit/ui.test.tsx`](../tests/unit/ui.test.tsx)) render the whole app with demo data, a fixed clock, and a fake assistant: Today's next-block card, Insights multipliers, Week with busy events, feedback changing settings, the add-task flow, the "didn't fit" notice, Focus mode logging +50% error, and the "I'm stuck" flow.
 
@@ -86,15 +100,16 @@ ANTHROPIC_API_KEY=sk-ant-... npm run test:live
 4. "Just 5 minutes" → "I'm stuck" → smaller step shown → 3 minutes logged against the step.
 5. Plain-language schedule feedback → assistant reply shown → new blocked window in Settings.
 6. Imported .ics with a weekly class → class shown on Week → first focus block starts at 12:10, after class plus the 10-minute buffer.
-7. Missing API key and rejected (401) key → friendly messages.
+7. No API key: breakdown, "I'm stuck", and schedule feedback all work with the built-in assistant and zero external network requests. A rejected (401) key gives a friendly message.
 8. Manual task entry without AI, required first step enforced, data survives reload, completed tasks move to Finished.
 9. Plan exports to a valid .ics download.
 
-## 6. Manual checks done during development
+## 7. Manual checks done during development
 
 - Visual check of every screen in light and dark mode with demo data.
 - Phone layout (Pixel 7 size) via the e2e phone project.
 - Production build serves and registers the service worker.
+- One real Claude request from the browser ("Study for biology final on chapters 7-10") returned a sensible 7-step breakdown in about 10 seconds.
 
 ## What is not validated
 

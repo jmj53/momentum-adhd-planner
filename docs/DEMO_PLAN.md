@@ -5,7 +5,7 @@ The project is graded on **ambition**, **how complete the validation is**, and *
 ## Before recording
 
 - [ ] `npm install`, then `npm run build && npx vite preview --port 4173` (production build, so the service worker and install prompt work). Or use the GitHub Pages link.
-- [ ] Paste your API key in Settings. Check one "Break it down" works.
+- [ ] Decide: record with the free built-in assistant (no key), with Claude (paste your key in Settings), or show both. Showing both is a nice beat: add the same task twice and compare.
 - [ ] In Settings, press **Load demo data**. This gives two weeks of history (writing runs ~1.6× long, reading is accurate) and a week of tasks and classes.
 - [ ] Have a real assignment ready to add live (something from one of your current classes).
 - [ ] Have a small `.ics` export of your real calendar ready (or use the demo's classes).
@@ -31,8 +31,9 @@ Recording: OBS or the Windows Game Bar (Win+Alt+R) for the screen; record voice 
 - A 2026 study found productivity tools help with finishing, not with starting, estimating, or emotions → that's what Momentum focuses on, with no streaks and no guilt.
 Mention what was cut and why: body doubling (weak evidence), Canvas and app blocking (time).
 
-### 3. Adding a real task with Claude (1:45–3:00)
+### 3. Adding a real task (1:45–3:00)
 **Show:** Tasks → + New task. Type a real assignment, set a deadline, add a note. Press **Break it down for me**.
+**Say:** this works for free with the built-in assistant; with an API key it uses Claude. (Optionally show Settings → the "Using the built-in assistant" line.)
 **Point out:** concrete steps with estimates, the under-2-minute first step, the if-then options (pick one), the kind encouragement line. Point at the line "Based on your history (×1.4), Momentum will plan …" — the estimates are adjusted by the learned multiplier. Edit one step to show you stay in control. Save.
 
 ### 4. The week plan (3:00–4:00)
@@ -48,9 +49,9 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 
 ### 6. How it's validated (5:15–6:30)
 **Show:** terminal.
-- `npm test` → 83 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- `npm test` → 112 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
-- `npm run test:e2e` → 18 pass (9 flows × desktop and phone). Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
+- `npm run test:e2e` → 20 pass (10 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
 - Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that CI runs everything on each push.
 
 ### 7. Wrap-up (6:30–7:00)
@@ -59,7 +60,7 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 
 ## Backup plan
 
-If the API is slow or down while recording: the e2e tests show the full AI flows with a mocked API, and the demo data already contains the learning history. Record the AI segments separately so a slow response can be cut.
+If the API is slow or down while recording: clear the key in Settings and use the free built-in assistant, which answers instantly. The demo data already contains the learning history.
 
 ## Submission checklist
 

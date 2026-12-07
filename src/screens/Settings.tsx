@@ -84,11 +84,12 @@ export function SettingsScreen() {
 
       <div className="card">
         <h2>Assistant</h2>
+        <p data-testid="assistant-mode"><strong>{s.apiKey ? 'Using Claude (your API key)' : 'Using the built-in assistant (free, works offline)'}</strong></p>
         <p className="muted small">
-          The assistant uses Claude through your own Anthropic API key. Get one at console.anthropic.com → API Keys. The key is stored only in this browser and is sent only to Anthropic. It is never included in backups.
+          Everything works without an API key: the built-in assistant breaks down tasks, helps when you're stuck, and understands schedule feedback like "no work Friday after 5pm". Optionally, add an Anthropic API key (console.anthropic.com → API Keys) to use Claude instead, which handles unusual tasks and free-form feedback better. The key is stored only in this browser, sent only to Anthropic, and never included in backups. Clear the field to go back to the free assistant.
         </p>
         <label>
-          Anthropic API key
+          Anthropic API key (optional)
           <div className="row">
             <input type={showKey ? 'text' : 'password'} value={s.apiKey} onChange={(e) => set({ apiKey: e.target.value.trim() })} placeholder="sk-ant-..." autoComplete="off" spellCheck={false} />
             <button onClick={() => setShowKey((x) => !x)}>{showKey ? 'Hide' : 'Show'}</button>

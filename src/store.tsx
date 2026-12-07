@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { ClaudeAssistant, type Assistant } from './lib/ai';
+import { LocalAssistant } from './lib/localAssistant';
 import { observationsFromTasks, suggestedFocusLength } from './lib/estimation';
 import { buildPlan } from './lib/scheduler';
 import { loadState, reducer, saveState, type Action } from './lib/state';
@@ -10,7 +11,7 @@ export const PLAN_DAYS = 7;
 interface Store {
   state: AppState;
   dispatch: (a: Action) => void;
-  /** Returns an assistant or throws AssistantError('no-key'). */
+  /** Claude when an API key is set, otherwise the free built-in assistant. */
   assistant: () => Assistant;
   now: () => Date;
   replan: () => void;
@@ -64,7 +65,11 @@ export function StoreProvider({ children, initial, assistantFactory, now = () =>
   const value: Store = {
     state,
     dispatch,
-    assistant: () => (assistantFactory ? assistantFactory(stateRef.current) : new ClaudeAssistant(stateRef.current.settings.apiKey, stateRef.current.settings.model)),
+    assistant: () => {
+      if (assistantFactory) return assistantFactory(stateRef.current);
+      const { apiKey, model } = stateRef.current.settings;
+      return apiKey ? new ClaudeAssistant(apiKey, model) : new LocalAssistant();
+    },
     now,
     replan,
     focusLen,
