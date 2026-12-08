@@ -39,7 +39,7 @@ Then open **Settings**:
 3. **Optional: API key.** To use Claude instead of the free built-in assistant, create a key at [console.anthropic.com](https://console.anthropic.com) → API Keys and paste it into Settings. It is stored only in your browser and sent only to Anthropic. Clear it to go back to the free assistant.
 4. Or press **Load demo data** to explore with sample tasks and two weeks of history.
 
-To install on a phone, deploy (below), open the site in your phone's browser, and choose "Add to Home Screen".
+To install on a phone, host the build (see Deploying below), open the site in your phone's browser, and choose "Add to Home Screen".
 
 ## How the time learning works
 
@@ -78,7 +78,7 @@ npm run test:all       # typecheck + all of the above
 ANTHROPIC_API_KEY=sk-ant-... npm run test:live   # optional, calls the real API (costs a few cents)
 ```
 
-CI runs typecheck, unit, and e2e tests on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+Tests are run locally with `npm run test:all`. A CI workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks, but only when started by hand from the Actions tab, because IU's GitHub server has no hosted runners to run it automatically.
 
 ## Project structure
 
@@ -107,7 +107,7 @@ docs/
 
 ## Deploying
 
-The CI workflow also publishes the app to GitHub Pages on every push to `main`. One-time setup: in the GitHub repo, go to **Settings → Pages → Source** and pick **GitHub Actions**. `npm run build` produces a static site in `dist/` that can be hosted anywhere.
+`npm run build` produces a static site in `dist/` that can be hosted on any static host (GitHub Pages on github.com, Netlify, and so on). Hosting it over HTTPS lets you install it on a phone with "Add to Home Screen".
 
 ## Security and privacy
 

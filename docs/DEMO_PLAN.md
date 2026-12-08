@@ -4,14 +4,13 @@ The project is graded on **ambition**, **how complete the validation is**, and *
 
 ## Before recording
 
-- [ ] `npm install`, then `npm run build && npx vite preview --port 4173` (production build, so the service worker and install prompt work). Or use the GitHub Pages link.
+- [ ] `npm install`, then `npm run build && npx vite preview --port 4173` (production build, so the service worker and install prompt work).
 - [ ] Decide: record with the free built-in assistant (no key), with Claude (paste your key in Settings), or show both. Showing both is a nice beat: add the same task twice and compare.
 - [ ] In Settings, press **Load demo data**. This gives two weeks of history (writing runs ~1.6× long, reading is accurate) and a week of tasks and classes.
 - [ ] Have a real assignment ready to add live (something from one of your current classes).
 - [ ] Have a small `.ics` export of your real calendar ready (or use the demo's classes).
 - [ ] Terminal open in the project folder, font size large.
 - [ ] Browser zoom ~125%. Close other tabs and notifications.
-- [ ] Optional: phone with the app installed from the Pages link, for a 10-second clip.
 
 Recording: OBS or the Windows Game Bar (Win+Alt+R) for the screen; record voice separately if easier. Keep each segment as its own clip so retakes are cheap.
 
@@ -52,7 +51,7 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 - `npm test` → 112 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
 - `npm run test:e2e` → 20 pass (10 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
-- Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that CI runs everything on each push.
+- Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that `npm run test:all` runs everything in one command.
 
 ### 7. Wrap-up (6:30–7:00)
 **Show:** the app on your phone (installed), or the GitHub repo page.
@@ -65,6 +64,5 @@ If the API is slow or down while recording: clear the key in Settings and use th
 ## Submission checklist
 
 - [ ] Video uploaded (YouTube unlisted or IU Kaltura), link added to the top of README.md
-- [ ] Repo pushed to GitHub, CI green
-- [ ] GitHub Pages enabled (Settings → Pages → Source: GitHub Actions) and link added to README
+- [ ] Repo pushed to GitHub
 - [ ] Repo link submitted on Canvas
