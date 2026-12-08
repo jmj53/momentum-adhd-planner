@@ -3,6 +3,8 @@
 import { DEFAULT_SETTINGS, type AppState, type BusyEvent, type FocusSession, type InboxItem, type Plan, type Settings, type Task } from './types';
 
 export const STORAGE_KEY = 'momentum.v1';
+/** The user's real data while the tutorial shows sample data. */
+export const TOUR_BACKUP_KEY = 'momentum.tourBackup';
 
 export function initialState(): AppState {
   return {
@@ -137,7 +139,9 @@ export function hydrate(raw: unknown): AppState {
 
 export function loadState(storage: Pick<Storage, 'getItem'> | undefined): AppState {
   try {
-    const s = storage?.getItem(STORAGE_KEY);
+    // A leftover tutorial backup means the page closed mid-tour: the saved
+    // state is sample data, so bring back the real data instead.
+    const s = storage?.getItem(TOUR_BACKUP_KEY) ?? storage?.getItem(STORAGE_KEY);
     return s ? hydrate(JSON.parse(s)) : initialState();
   } catch {
     return initialState();

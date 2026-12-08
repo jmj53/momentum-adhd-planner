@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CaptureButton } from './components/Capture';
 import { Icon } from './components/Icon';
+import { Tour, TourOffer } from './components/Tour';
+import { TOUR_STEPS, type TourView } from './lib/tour';
 import type { Theme } from './lib/types';
 import { Focus, type FocusTarget } from './screens/Focus';
 import { Insights } from './screens/Insights';
@@ -25,6 +27,17 @@ const NEXT_THEME: Record<Theme, Theme> = { system: 'light', light: 'dark', dark:
 const THEME_ICON: Record<Theme, string> = { system: 'auto', light: 'sun', dark: 'moon' };
 const THEME_LABEL: Record<Theme, string> = { system: 'Theme: match system', light: 'Theme: light', dark: 'Theme: dark' };
 
+const OFFER_KEY = 'momentum.tourOffered';
+const TAB_OF_VIEW: Record<TourView, Tab | null> = { today: 'today', tasks: 'tasks', 'new-task': 'tasks', week: 'week', insights: 'insights', settings: 'settings', review: null, focus: null };
+
+function offerSeen(): boolean {
+  try {
+    return localStorage.getItem(OFFER_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
 /** Applies the theme setting to <html data-theme>; 'system' defers to prefers-color-scheme. */
 export function useTheme(theme: Theme) {
   useEffect(() => {
@@ -35,11 +48,13 @@ export function useTheme(theme: Theme) {
 }
 
 export function App() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, beginTour, endTour } = useStore();
   const [tab, setTab] = useState<Tab>('today');
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [newTask, setNewTask] = useState(false);
+  const [tourIndex, setTourIndex] = useState<number | null>(null);
+  const [offered, setOffered] = useState(offerSeen);
   const theme = state.settings.theme ?? 'system';
   useTheme(theme);
 
@@ -49,44 +64,99 @@ export function App() {
     setTab(t);
   };
 
-  if (focus) return <Focus target={focus} onExit={() => setFocus(null)} />;
+  const dismissOffer = () => {
+    setOffered(true);
+    try { localStorage.setItem(OFFER_KEY, '1'); } catch { /* private mode */ }
+  };
+
+  const startTour = () => {
+    dismissOffer();
+    setFocus(null);
+    beginTour();
+    setTourIndex(0);
+  };
+
+  const stopTour = () => {
+    endTour();
+    setTourIndex(null);
+    goTo('today');
+  };
+
+  // While the tour runs it decides which screen is showing.
+  const tourView = tourIndex === null ? null : TOUR_STEPS[tourIndex].view;
+  const shownTab = tourView ? TAB_OF_VIEW[tourView] ?? tab : tab;
+  const shownReview = tourView ? tourView === 'review' : reviewing;
+  const shownNewTask = tourView ? tourView === 'new-task' : newTask;
+  const tourFocus: FocusTarget | null = (() => {
+    if (tourView !== 'focus') return null;
+    const block = state.plan?.blocks.find((b) => b.kind === 'focus' && b.taskId && b.subtaskId);
+    if (block?.taskId && block.subtaskId) return { taskId: block.taskId, subtaskId: block.subtaskId, plannedMin: 25 };
+    const t = state.tasks.find((x) => !x.completedAt && x.subtasks.some((s) => !s.done));
+    const s = t?.subtasks.find((x) => !x.done);
+    return t && s ? { taskId: t.id, subtaskId: s.id, plannedMin: 25 } : null;
+  })();
+  const touring = tourIndex !== null;
+  const tour = touring && <Tour index={tourIndex} onIndex={setTourIndex} onEnd={stopTour} />;
+
+  const shownFocus = tourFocus ?? (touring ? null : focus);
+  if (shownFocus) {
+    return (
+      <>
+        <div inert={touring}>
+          <Focus key={touring ? 'tour' : 'real'} target={shownFocus} onExit={() => setFocus(null)} />
+        </div>
+        {tour}
+      </>
+    );
+  }
+
+  const screenKey = shownReview ? 'review' : `${shownTab}${shownNewTask ? '-new' : ''}`;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="brand">Momentum</span>
-        <button className="icon ghost" aria-label={THEME_LABEL[theme]} title={THEME_LABEL[theme]} onClick={() => dispatch({ type: 'updateSettings', patch: { theme: NEXT_THEME[theme] } })}>
-          <Icon name={THEME_ICON[theme]} size={20} />
-        </button>
-      </header>
-      <main className="content">
-        <div className="screen" key={reviewing ? 'review' : tab}>
-          {reviewing ? (
-            <Review onDone={() => setReviewing(false)} />
-          ) : (
-            <>
-              {tab === 'today' && <Today onStartFocus={setFocus} goTo={goTo} onReview={() => setReviewing(true)} />}
-              {tab === 'tasks' && <Tasks onStartFocus={setFocus} startNew={newTask} />}
-              {tab === 'week' && <Week onReview={() => setReviewing(true)} />}
-              {tab === 'insights' && <Insights />}
-              {tab === 'settings' && <SettingsScreen />}
-            </>
-          )}
-        </div>
-      </main>
-      <CaptureButton />
-      <nav className="tabbar" aria-label="Main">
-        {TABS.map((t) => {
-          const active = !reviewing && tab === t.id;
-          return (
-            <button key={t.id} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} onClick={() => goTo(t.id)}>
-              <Icon name={t.id} />
-              <span>{t.label}</span>
-              {t.id === 'tasks' && state.inbox.length > 0 && <span className="badge" aria-hidden="true">{state.inbox.length}</span>}
+    <>
+      <div className="app" inert={touring}>
+        <header className="topbar">
+          <span className="brand">Momentum</span>
+          <div className="row tight">
+            <button className="ghost tutorial-btn" data-tour="tutorial-button" onClick={startTour}>
+              <Icon name="help" size={18} /> Tutorial
             </button>
-          );
-        })}
-      </nav>
-    </div>
+            <button className="icon ghost" aria-label={THEME_LABEL[theme]} title={THEME_LABEL[theme]} onClick={() => dispatch({ type: 'updateSettings', patch: { theme: NEXT_THEME[theme] } })}>
+              <Icon name={THEME_ICON[theme]} size={20} />
+            </button>
+          </div>
+        </header>
+        <main className="content">
+          {!offered && !touring && <TourOffer onStart={startTour} onDismiss={dismissOffer} />}
+          <div className="screen" key={screenKey}>
+            {shownReview ? (
+              <Review onDone={() => setReviewing(false)} />
+            ) : (
+              <>
+                {shownTab === 'today' && <Today onStartFocus={setFocus} goTo={goTo} onReview={() => setReviewing(true)} />}
+                {shownTab === 'tasks' && <Tasks onStartFocus={setFocus} startNew={shownNewTask} />}
+                {shownTab === 'week' && <Week onReview={() => setReviewing(true)} />}
+                {shownTab === 'insights' && <Insights />}
+                {shownTab === 'settings' && <SettingsScreen />}
+              </>
+            )}
+          </div>
+        </main>
+        <CaptureButton />
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map((t) => {
+            const active = !shownReview && shownTab === t.id;
+            return (
+              <button key={t.id} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} onClick={() => goTo(t.id)}>
+                <Icon name={t.id} />
+                <span>{t.label}</span>
+                {t.id === 'tasks' && state.inbox.length > 0 && <span className="badge" aria-hidden="true">{state.inbox.length}</span>}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+      {tour}
+    </>
   );
 }

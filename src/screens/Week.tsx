@@ -91,7 +91,7 @@ export function Week({ onReview }: { onReview?: () => void }) {
           </div>
         </div>
       </div>
-      <div className="row">
+      <div className="row" data-tour="week-actions">
         <button onClick={replan} title="Rebuild the plan from right now">Replan from now</button>
         <button onClick={() => plan && download('momentum-plan.ics', exportIcs(plan.blocks), 'text/calendar')} disabled={!plan}>Export to calendar</button>
         {onReview && <button onClick={onReview}><Icon name="review" size={18} /> Weekly review</button>}
@@ -110,7 +110,7 @@ export function Week({ onReview }: { onReview?: () => void }) {
       )}
 
       {view === 'grid' ? (
-        <div className="card wgrid-wrap">
+        <div className="card wgrid-wrap" data-tour="week-view">
           <div className="wgrid" style={{ ['--cols' as string]: PLAN_DAYS }}>
             <div className="wgrid-corner" />
             {days.map((d) => (
@@ -137,7 +137,7 @@ export function Week({ onReview }: { onReview?: () => void }) {
           </div>
         </div>
       ) : (
-        <div className="week">
+        <div className="week" data-tour="week-view">
           {days.map((d) => {
             const x = dayItems(d);
             const items = [
@@ -155,7 +155,7 @@ export function Week({ onReview }: { onReview?: () => void }) {
         </div>
       )}
 
-      <FeedbackBox />
+      <div data-tour="feedback"><FeedbackBox /></div>
     </section>
   );
 }

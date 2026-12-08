@@ -192,7 +192,7 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
       <p className="eyebrow">{task.title}</p>
       <h1 className="focus-title">{subtask.title}</h1>
 
-      <div className="ring-wrap" role="timer" aria-live="off" aria-label={v.isUp ? `Over by ${fmtClock(v.overtimeMs)}` : `${fmtClock(v.remainingMs)} left`}>
+      <div className="ring-wrap" data-tour="timer" role="timer" aria-live="off" aria-label={v.isUp ? `Over by ${fmtClock(v.overtimeMs)}` : `${fmtClock(v.remainingMs)} left`}>
         <svg viewBox="0 0 280 280" className="ring" aria-hidden="true">
           <circle cx="140" cy="140" r={R} className="ring-bg" />
           <circle cx="140" cy="140" r={R} className={`ring-fg ${v.isUp ? 'up' : ''}`} strokeDasharray={C} strokeDashoffset={C * (1 - v.fractionLeft)} transform="rotate(-90 140 140)" />
@@ -219,7 +219,7 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
         {unstuck && <p className="muted">{unstuck.reframe}</p>}
       </div>
 
-      <div className="row center">
+      <div className="row center" data-tour="focus-controls">
         {v.paused ? (
           <button onClick={() => setTimer((t) => resume(t, now().getTime()))}>Resume</button>
         ) : (
@@ -247,13 +247,13 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
         </div>
       )}
 
-      <details className="card park">
+      <details className="card park" data-tour="park">
         <summary>Distracting thought? Park it</summary>
         <p className="muted small">Write it down and get back to work. It waits in your inbox.</p>
         <CaptureForm label="Park a thought" placeholder="e.g. Email the TA about the extension" />
       </details>
 
-      <div className="row center bottom-actions">
+      <div className="row center bottom-actions" data-tour="finish">
         <button className="primary big" onClick={finishStep}>Finished this step</button>
         <button className="big" onClick={stopForNow}>Stop for now</button>
       </div>

@@ -30,6 +30,10 @@ Recording: OBS or the Windows Game Bar (Win+Alt+R) for the screen; record voice 
 - A 2026 study found productivity tools help with finishing, not with starting, estimating, or emotions → that's what Momentum focuses on, with no streaks and no guilt.
 Mention what was cut and why: body doubling (weak evidence), Canvas and app blocking (time).
 
+### 2b. The tutorial (optional, about 20 seconds)
+**Show:** click **Tutorial** in the top bar and step through 3–4 popups (Today's next step, the if-then plan, the Week grid).
+**Say:** new users get this tour on first launch. Each popup explains how the feature works, why it's there, and links the research finding behind it. It runs on sample data and puts the user's own data back afterwards. Press Skip and carry on.
+
 ### 3. Adding a real task (1:45–3:00)
 **Show:** Tasks → + New task. Type a real assignment, set a deadline, add a note. Press **Break it down for me**.
 **Say:** this works for free with the built-in assistant; with an API key it uses Claude. (Optionally show Settings → the "Using the built-in assistant" line.)
@@ -54,9 +58,9 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 
 ### 6. How it's validated (5:15–6:30)
 **Show:** terminal.
-- `npm test` → 137 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- `npm test` → 153 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
-- `npm run test:e2e` → 24 pass (12 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
+- `npm run test:e2e` → 28 pass (14 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
 - Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that `npm run test:all` runs everything in one command.
 
 ### 7. Wrap-up (6:30–7:00)

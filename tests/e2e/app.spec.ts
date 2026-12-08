@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TOUR_STEPS } from '../../src/lib/tour';
 import { addEssayTask, BREAKDOWN, mockClaude, MONDAY_9AM, openTab, setApiKey } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -250,4 +251,57 @@ test('week grid shows the plan on a time axis and the theme can be switched', as
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 21, 28)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('the tutorial highlights every feature on sample data, then restores your data', async ({ page }) => {
+  // Some real data of the user's own: one captured thought.
+  await page.getByRole('button', { name: 'Quick capture' }).click();
+  await page.getByLabel('Capture a thought').fill('My own thought');
+  await page.getByLabel('Capture a thought').press('Enter');
+  await page.getByRole('button', { name: 'Quick capture' }).click();
+
+  await page.getByRole('button', { name: 'Tutorial' }).click();
+  const dialog = page.getByRole('dialog');
+  const vp = page.viewportSize()!;
+  for (let i = 0; i < TOUR_STEPS.length; i++) {
+    const step = TOUR_STEPS[i];
+    await expect(dialog).toHaveAccessibleName(step.title);
+    // The popup is fully on screen.
+    const pop = (await dialog.boundingBox())!;
+    expect(pop.x).toBeGreaterThanOrEqual(0);
+    expect(pop.y).toBeGreaterThanOrEqual(0);
+    expect(pop.x + pop.width).toBeLessThanOrEqual(vp.width + 1);
+    expect(pop.y + pop.height).toBeLessThanOrEqual(vp.height + 1);
+    if (step.target) {
+      // The spotlight sits on the feature being explained, and that feature is on screen.
+      const spot = page.getByTestId('tour-spot');
+      await expect(spot).toBeVisible();
+      const targetEl = page.locator(`[data-tour="${step.target}"]`);
+      await expect.poll(async () => {
+        const [b, t] = [(await spot.boundingBox())!, (await targetEl.boundingBox())!];
+        return Math.abs(b.x + 6 - t.x) < 2 && Math.abs(b.y + 6 - t.y) < 2;
+      }, { message: step.id }).toBe(true);
+      const target = (await targetEl.boundingBox())!;
+      expect(target.y, step.id).toBeLessThan(vp.height);
+      expect(target.y + target.height, step.id).toBeGreaterThan(0);
+    }
+    await dialog.getByRole('button', { name: i === TOUR_STEPS.length - 1 ? 'Finish' : 'Next' }).click();
+  }
+  await expect(dialog).toHaveCount(0);
+  await openTab(page, 'Tasks');
+  await expect(page.getByText('My own thought')).toBeVisible();
+  await expect(page.getByText('Email the TA about the extension')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'CS 310 project milestone' })).toHaveCount(0);
+});
+
+test('closing the page mid-tutorial still brings your data back', async ({ page }) => {
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Your inbox');
+  await expect(page.getByText('Email the TA about the extension')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "Let's get one thing moving" })).toBeVisible();
+  // The first-launch offer was answered, so it does not come back.
+  await expect(page.getByRole('region', { name: 'Tour offer' })).toHaveCount(0);
 });

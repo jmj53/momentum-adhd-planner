@@ -82,7 +82,7 @@ export function SettingsScreen() {
       <h1 id="set-h">Settings</h1>
       {msg && <p className="card notice" role="status">{msg}</p>}
 
-      <div className="card">
+      <div className="card" data-tour="settings-assistant">
         <h2>Assistant</h2>
         <p data-testid="assistant-mode"><strong>{s.apiKey ? 'Using Claude (your API key)' : 'Using the built-in assistant (free, works offline)'}</strong></p>
         <p className="muted small">
@@ -116,7 +116,7 @@ export function SettingsScreen() {
         </label>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="settings-sleep">
         <h2>Sleep</h2>
         <p className="muted small">A steady wake time and a protected wind-down help most with the late body clock common in ADHD. No work is ever scheduled in your wind-down.</p>
         <div className="grid2">
@@ -126,7 +126,7 @@ export function SettingsScreen() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="settings-rhythm">
         <h2>Work rhythm</h2>
         <div className="grid2">
           <label>Earliest work<input type="time" value={s.workStart} onChange={(e) => e.target.value && set({ workStart: e.target.value })} /></label>
@@ -161,7 +161,7 @@ export function SettingsScreen() {
         <button onClick={() => win.start && win.end && win.start !== win.end && set({ blockedWindows: [...s.blockedWindows, { ...win, id: uid('win'), label: win.label.trim() || 'No work' }] })}>Add no-work time</button>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="settings-calendar">
         <h2>Calendar</h2>
         <p className="muted small">
           Import your classes and commitments so work is planned around them. In Google Calendar: Settings → Import &amp; export → Export, then pick the .ics file. Outlook and Apple Calendar can also export .ics. {icsCount > 0 && `${icsCount} imported events.`}
@@ -185,7 +185,7 @@ export function SettingsScreen() {
         </ul>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="settings-data">
         <h2>Your data</h2>
         <p className="muted small">Everything stays in this browser. Back it up to move to another device.</p>
         <div className="row">

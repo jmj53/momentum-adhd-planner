@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import type { Assistant } from '../../src/lib/ai';
 import { demoState } from '../../src/lib/demo';
-import { initialState } from '../../src/lib/state';
+import { initialState, TOUR_BACKUP_KEY } from '../../src/lib/state';
+import { TOUR_STEPS } from '../../src/lib/tour';
 import type { AppState } from '../../src/lib/types';
 import { planSummary } from '../../src/screens/Week';
 import { StoreProvider } from '../../src/store';
@@ -222,5 +223,72 @@ describe('Week grid and appearance', () => {
     renderApp(demoState(NOW));
     await userEvent.click(tab('Insights'));
     expect(screen.getByTestId('trend-chart')).toHaveAccessibleName(/raw guesses \d+%, after correction \d+%/);
+  });
+});
+
+describe('Guided tutorial', () => {
+  const realState = (): AppState => ({
+    ...initialState(),
+    tasks: [task('My real task', [sub('My real step', 30)])],
+  });
+
+  it('walks every step on sample data, then restores the real data', async () => {
+    const storage = memoryStorage();
+    render(
+      <StoreProvider initial={realState()} assistantFactory={() => fakeAssistant} now={() => NOW} storage={storage}>
+        <App />
+      </StoreProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
+    const dialog = () => screen.getByRole('dialog');
+    expect(dialog()).toHaveAccessibleName(TOUR_STEPS[0].title);
+    expect(storage.getItem(TOUR_BACKUP_KEY)).toContain('My real task');
+
+    for (let i = 0; i < TOUR_STEPS.length; i++) {
+      const step = TOUR_STEPS[i];
+      expect(dialog()).toHaveAccessibleName(step.title);
+      expect(dialog()).toHaveTextContent(`${i + 1} of ${TOUR_STEPS.length}`);
+      // The tour switched to the right screen, with sample data in it.
+      if (step.target) expect(document.querySelector(`[data-tour="${step.target}"]`), step.id).not.toBeNull();
+      for (const n of step.research ?? []) expect(within(dialog()).getByRole('link', { name: new RegExp(`finding ${n}:`) })).toHaveAttribute('href', expect.stringContaining('RESEARCH.md#'));
+      await userEvent.click(within(dialog()).getByRole('button', { name: i === TOUR_STEPS.length - 1 ? 'Finish' : 'Next' }));
+    }
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(storage.getItem(TOUR_BACKUP_KEY)).toBeNull();
+    expect(screen.getByTestId('now-card')).toHaveTextContent('My real step');
+    await userEvent.click(tab('Tasks'));
+    expect(screen.getByRole('heading', { name: 'My real task' })).toBeInTheDocument();
+    expect(screen.queryByText('CS 310 project milestone')).toBeNull();
+  });
+
+  it('Back, Escape and Skip work, and the app behind the tour is inert', async () => {
+    renderApp(realState());
+    await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
+    expect(document.querySelector('.app')).toHaveAttribute('inert');
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(TOUR_STEPS[2].title);
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(TOUR_STEPS[1].title);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('.app')).not.toHaveAttribute('inert');
+
+    await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('now-card')).toHaveTextContent('My real step');
+  });
+
+  it('offers the tour once on first launch', async () => {
+    localStorage.removeItem('momentum.tourOffered');
+    const { unmount } = renderApp(initialState());
+    const offer = screen.getByRole('region', { name: 'Tour offer' });
+    await userEvent.click(within(offer).getByRole('button', { name: 'No thanks' }));
+    expect(screen.queryByRole('region', { name: 'Tour offer' })).toBeNull();
+    unmount();
+    renderApp(initialState());
+    expect(screen.queryByRole('region', { name: 'Tour offer' })).toBeNull();
+    localStorage.removeItem('momentum.tourOffered');
   });
 });

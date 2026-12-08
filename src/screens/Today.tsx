@@ -62,16 +62,18 @@ export function Today({ onStartFocus, goTo, onReview }: { onStartFocus: (t: Focu
       )}
 
       {focusBlock && focusTask && (
-        <div className="card now kind-focus" data-testid="now-card">
+        <div className="card now kind-focus" data-testid="now-card" data-tour="now-card">
           <p className="eyebrow">
             {current?.id === focusBlock.id
               ? `Now, until ${fmtTime(focusBlock.end)}`
               : `Next at ${fmtTime(focusBlock.start)}${sameDay(new Date(focusBlock.start), t) ? ` (in ${fmtDuration(Math.max(0, minutesBetween(t, focusBlock.start)))})` : ` on ${new Date(focusBlock.start).toLocaleDateString([], { weekday: 'long' })}`}`}
           </p>
           <h2>{focusBlock.title}</h2>
-          <p><strong>First step:</strong> {focusTask.firstStep}</p>
-          {focusTask.ifThen && <p className="ifthen">{focusTask.ifThen}</p>}
-          <div className="row">
+          <div data-tour="first-step">
+            <p><strong>First step:</strong> {focusTask.firstStep}</p>
+            {focusTask.ifThen && <p className="ifthen">{focusTask.ifThen}</p>}
+          </div>
+          <div className="row" data-tour="start-buttons">
             <button className="primary big" onClick={() => start(minutesBetween(focusBlock.start, focusBlock.end))}>
               Start {fmtDuration(minutesBetween(focusBlock.start, focusBlock.end))}
             </button>
@@ -87,14 +89,14 @@ export function Today({ onStartFocus, goTo, onReview }: { onStartFocus: (t: Focu
       )}
 
       {todays.length > 0 && (
-        <>
+        <div data-tour="rest-of-today">
           <h2 className="section">Rest of today</h2>
           <ol className="timeline">
             {todays.map((b) => (
               <BlockRow key={b.id} block={b} />
             ))}
           </ol>
-        </>
+        </div>
       )}
     </section>
   );

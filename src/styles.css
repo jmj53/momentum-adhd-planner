@@ -272,3 +272,26 @@ button svg { vertical-align: -0.2em; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Guided tutorial */
+.row.tight { margin: 0; gap: 0.25rem; }
+.tutorial-btn { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+.tour-offer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; background: var(--accent-soft); border-color: var(--accent); }
+.tour-offer p { margin: 0.2rem 0 0; }
+.tour-offer .row { margin: 0; }
+.tour { position: fixed; inset: 0; z-index: 1000; }
+.tour-blocker { position: fixed; inset: 0; }
+.tour-blocker.dim { background: rgba(10, 14, 24, 0.55); }
+.tour-spot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 200vmax rgba(10, 14, 24, 0.55); pointer-events: none; transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease; }
+.tour-pop { position: fixed; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: var(--shadow); animation: fade-in 0.18s ease-out; }
+.tour-pop h2 { margin: 0.4rem 0 0.3rem; font-size: 1.15rem; }
+.tour-pop p { margin: 0.4rem 0; }
+.tour-pop .row { margin: 0.3rem 0 0; }
+.tour-pop button.link { padding: 0; min-height: 0; }
+.tour-why { background: var(--accent-soft); border-radius: 10px; padding: 0.5rem 0.7rem; }
+.tour-research { display: flex; flex-direction: column; gap: 0.2rem; }
+.tour-research a { color: var(--accent); }
+.tour-progress { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 0.3rem; }
+.tour-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-progress span { transition: none; } }
+@media (max-width: 480px) { .tutorial-btn { padding: 0.4rem 0.6rem; } }

@@ -3,7 +3,8 @@ import { ClaudeAssistant, type Assistant } from './lib/ai';
 import { LocalAssistant } from './lib/localAssistant';
 import { focusByHour, observationsFromTasks, suggestedFocusLength } from './lib/estimation';
 import { buildPlan } from './lib/scheduler';
-import { loadState, reducer, saveState, type Action } from './lib/state';
+import { hydrate, loadState, reducer, saveState, TOUR_BACKUP_KEY, type Action } from './lib/state';
+import { tourState } from './lib/tour';
 import type { AppState } from './lib/types';
 
 export const PLAN_DAYS = 7;
@@ -16,6 +17,10 @@ interface Store {
   now: () => Date;
   replan: () => void;
   focusLen: number;
+  /** Swap in sample data for the tutorial, keeping a backup of the real data. */
+  beginTour: () => void;
+  /** Put the real data back. */
+  endTour: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -36,6 +41,13 @@ export function StoreProvider({ children, initial, assistantFactory, now = () =>
   stateRef.current = state;
 
   useEffect(() => saveState(store, state), [state, store]);
+  // loadState already restored any leftover tutorial backup; now that it is
+  // saved as the real state, drop the backup.
+  useEffect(() => {
+    try { store?.removeItem(TOUR_BACKUP_KEY); } catch { /* blocked storage */ }
+  }, [store]);
+  const touring = useRef(false);
+  const backup = useRef<AppState | null>(null);
 
   const focusLen = useMemo(
     () => suggestedFocusLength(state.sessions.map((s) => s.actualMin), state.settings.focusBlockMin),
@@ -74,6 +86,27 @@ export function StoreProvider({ children, initial, assistantFactory, now = () =>
     now,
     replan,
     focusLen,
+    beginTour: () => {
+      if (touring.current) return;
+      const real = stateRef.current;
+      try { store?.setItem(TOUR_BACKUP_KEY, JSON.stringify(real)); } catch { /* kept in memory below */ }
+      backup.current = real;
+      touring.current = true;
+      const { apiKey, model, theme } = real.settings;
+      dispatch({ type: 'replaceState', state: tourState(now(), { apiKey, model, theme }) });
+    },
+    endTour: () => {
+      if (!touring.current) return;
+      touring.current = false;
+      let real = backup.current;
+      try {
+        const saved = store?.getItem(TOUR_BACKUP_KEY);
+        if (saved) real = hydrate(JSON.parse(saved));
+        store?.removeItem(TOUR_BACKUP_KEY);
+      } catch { /* fall back to the in-memory copy */ }
+      backup.current = null;
+      if (real) dispatch({ type: 'replaceState', state: real });
+    },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

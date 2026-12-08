@@ -6,8 +6,8 @@ How we know Momentum works. The approach: keep every decision the app makes in *
 
 | Suite | Count | Result |
 |---|---|---|
-| Unit + property + component (Vitest) | 137 tests, 11 files | All pass |
-| End-to-end (Playwright) | 12 flows × 2 devices (desktop, Pixel 7) = 24 | All pass |
+| Unit + property + component (Vitest) | 153 tests, 12 files | All pass |
+| End-to-end (Playwright) | 14 flows × 2 devices (desktop, Pixel 7) = 28 | All pass |
 | Typecheck (TypeScript strict) | whole project | Clean |
 | Live AI checks | 6 tests | Run by the user with their own API key |
 
@@ -111,6 +111,17 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 9. Plan exports to a valid .ics download.
 10. Quick capture from the floating button → review banner says a thought is waiting → full weekly review → inbox item becomes a task → banner gone, and still gone after reload.
 11. Week grid: today's column has a now line, blocks are positioned by time; theme switch to dark changes the page colors and survives reload.
+12. Tutorial: with one real captured thought, the tour runs all 27 steps. For every step, the popup is fully on screen, the spotlight sits exactly on the feature being explained, and that feature is scrolled into view. After Finish, the real thought is back and none of the sample tasks or inbox items remain.
+13. Closing the page mid-tutorial: reloading on the sample-data inbox step brings back the real (empty) data, and the first-launch offer does not reappear.
+
+**Guided tutorial** ([`tests/unit/tour.test.ts`](../tests/unit/tour.test.ts), plus three component tests in `ui.test.tsx`). The tutorial swaps in sample data, so the main risk is losing the user's real data; the second risk is a popup pointing at nothing after a screen changes. Checks:
+
+- Every step's highlight target exists as a `data-tour` anchor in the app source (a static check, so renaming a screen element breaks the test, not the tour).
+- The steps cover every tab plus the full-screen views (new task, Focus mode, weekly review).
+- Every research citation points at a real finding, and the finding headings in the tour match `docs/RESEARCH.md` word for word, so the links' anchors resolve.
+- Popup placement math: centered with no target, below when it fits, above otherwise, pinned to the bottom for tall targets, never off the side of the screen.
+- Data safety: the real data is backed up before sample data loads; Finish, Skip and Escape all restore it; if the page closes mid-tour, the next load restores the backup instead of the sample data.
+- Component test: clicks through all 27 steps, checking each title, counter, research link and target, then confirms the real task is back. Back, Escape, Skip, the inert app behind the tour, and the once-only first-launch offer are tested too.
 
 ## 7. Manual checks done during development
 

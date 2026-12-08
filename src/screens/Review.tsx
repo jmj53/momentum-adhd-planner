@@ -86,7 +86,7 @@ export function Review({ onDone }: { onDone: () => void }) {
         <h1 id="review-h">Weekly review</h1>
         <button className="link" onClick={onDone}>Close</button>
       </div>
-      <ol className="stepper" aria-label="Review steps">
+      <ol className="stepper" aria-label="Review steps" data-tour="review-steps">
         {STEPS.map((s, i) => (
           <li key={s} className={i === step ? 'active' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>{s}</li>
         ))}

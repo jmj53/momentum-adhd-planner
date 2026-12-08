@@ -24,6 +24,8 @@ It started as a reminders app proposal. After [researching what actually helps p
 
 **Free by default.** Everything works without an API key or internet connection: a built-in assistant breaks tasks down from templates (it reads sizes like "5-page", "1500 words", or "chapters 3-6"), suggests smaller steps when you're stuck, and understands schedule feedback like "no work Friday after 5pm" or "days are too packed". Adding an Anthropic API key in Settings switches to Claude, which handles unusual tasks and free-form feedback better.
 
+A **Tutorial** button in the top bar runs a guided tour (27 short steps) of every screen on sample data, explaining how each feature works and which research finding it comes from; your own data is restored when it ends. New users are offered it on first launch.
+
 Other features: a calendar-style Week grid (or a list), import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, an estimate-accuracy trend chart, backups, light/dark/system theme, installable on a phone (PWA), works offline except for Claude.
 
 ## Quick start
@@ -97,9 +99,10 @@ src/
     timer.ts        focus timer math
     review.ts       weekly review: wins, loose ends, when it's due
     grid.ts         Week grid layout math
+    tour.ts         tutorial steps, research citations, popup placement
     demo.ts         sample data
   screens/        Today, Tasks, Focus, Week, Insights, Settings, Review
-  components/     capture button, feedback box, icons, block row
+  components/     tutorial overlay, capture button, feedback box, icons, block row
   store.tsx       React context: state, auto-replan, assistant
 tests/
   unit/           Vitest unit, property, and component tests

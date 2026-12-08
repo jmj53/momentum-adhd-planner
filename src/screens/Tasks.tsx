@@ -111,7 +111,7 @@ function TaskEditor({ initial, onDone }: { initial: Draft; onDone: () => void })
       <label>What do you need to do?<input value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Write the history essay" autoFocus /></label>
       <label>Deadline (optional)<input type="datetime-local" value={d.deadline} onChange={(e) => set({ deadline: e.target.value })} /></label>
       <label>Notes for the assistant (optional)<textarea value={d.notes} onChange={(e) => set({ notes: e.target.value })} rows={2} placeholder="Length, requirements, what you've done so far…" /></label>
-      <button className="primary" onClick={breakDown} disabled={loading}>{loading ? 'Breaking it down…' : d.subtasks.length ? 'Break it down again' : 'Break it down for me'}</button>
+      <button className="primary" data-tour="break-down" onClick={breakDown} disabled={loading}>{loading ? 'Breaking it down…' : d.subtasks.length ? 'Break it down again' : 'Break it down for me'}</button>
       {error && <p className="error" role="alert">{error}</p>}
       {d.encouragement && <p className="encourage">{d.encouragement}</p>}
 
@@ -133,6 +133,7 @@ function TaskEditor({ initial, onDone }: { initial: Draft; onDone: () => void })
         </p>
       )}
 
+      <div data-tour="task-plan">
       <div className="grid2">
         <label>Type<select value={d.category} onChange={(e) => set({ category: e.target.value as Category })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label>How demanding?<select value={d.energy} onChange={(e) => set({ energy: e.target.value as Energy })}><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></label>
@@ -145,6 +146,7 @@ function TaskEditor({ initial, onDone }: { initial: Draft; onDone: () => void })
         ))}
         <input aria-label="If-then plan" value={d.ifThen} onChange={(e) => set({ ifThen: e.target.value })} placeholder="If I reach for my phone, then I will put it in another room." />
       </fieldset>
+      </div>
       <div className="row">
         <button className="primary" onClick={save}>Save task</button>
         <button onClick={onDone}>Cancel</button>
@@ -162,12 +164,12 @@ export function Tasks({ onStartFocus, startNew = false }: { onStartFocus: (t: Fo
 
   if (editing) return <section><h1>{editing.id ? 'Edit task' : 'New task'}</h1><TaskEditor initial={editing} onDone={() => setEditing(null)} /></section>;
 
-  const renderTask = (t: Task) => {
+  const renderTask = (t: Task, i: number) => {
     const doneCount = t.subtasks.filter((s) => s.done).length;
     const pct = Math.round((doneCount / Math.max(1, t.subtasks.length)) * 100);
     const nextSub = t.subtasks.find((s) => !s.done);
     return (
-      <li key={t.id} className="card task">
+      <li key={t.id} className="card task" data-tour={i === 0 && !t.completedAt ? 'task-card' : undefined}>
         <div className="task-head">
           <h3>{t.title}</h3>
           {t.deadline && <span className="muted small">Due {new Date(t.deadline).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>}
@@ -200,7 +202,7 @@ export function Tasks({ onStartFocus, startNew = false }: { onStartFocus: (t: Fo
         <button className="primary" onClick={() => setEditing(emptyDraft())}>+ New task</button>
       </div>
       {state.inbox.length > 0 && (
-        <div className="card inbox" aria-labelledby="inbox-h">
+        <div className="card inbox" aria-labelledby="inbox-h" data-tour="inbox">
           <h2 id="inbox-h"><Icon name="inbox" size={20} /> Inbox <span className="muted small">({state.inbox.length})</span></h2>
           <p className="muted small">Thoughts you parked. Turn each into a task, or let it go.</p>
           <ul className="list">

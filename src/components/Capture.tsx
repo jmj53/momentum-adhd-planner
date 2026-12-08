@@ -33,7 +33,7 @@ export function CaptureButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="fab" aria-label="Quick capture" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+      <button className="fab" data-tour="capture" aria-label="Quick capture" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
         <Icon name={open ? 'close' : 'plus'} size={26} />
       </button>
       {open && (

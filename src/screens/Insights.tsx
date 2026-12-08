@@ -20,7 +20,7 @@ export function Insights() {
       <h1 id="ins-h">Insights</h1>
       <p className="muted">Momentum compares how long you guessed with how long steps really took, and plans future work with what it learns.</p>
 
-      <div className="card">
+      <div className="card" data-tour="focus-bars">
         <h2>Focus time, last 7 days</h2>
         <div className="bars" role="img" aria-label={`Focus minutes per day: ${perDay.join(', ')}`}>
           {perDay.map((m, i) => (
@@ -34,7 +34,7 @@ export function Insights() {
         <p className="muted small">Your focus blocks are {focusLen} minutes, based on how long you usually stay in a session.</p>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="multipliers">
         <h2>Your time multipliers</h2>
         {obs.length === 0 ? (
           <p className="muted">Finish a few steps with the focus timer and your multipliers will show up here.</p>
@@ -56,7 +56,7 @@ export function Insights() {
       </div>
 
       {bt.n >= 3 && (
-        <div className="card">
+        <div className="card" data-tour="learning">
           <h2>Is the learning helping?</h2>
           <p>Average error of your raw guesses: <strong>{bt.rawMape}%</strong></p>
           <p>Average error after Momentum's correction: <strong data-testid="corrected-error">{bt.correctedMape}%</strong></p>
