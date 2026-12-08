@@ -26,7 +26,7 @@ export function demoState(now: Date, keep?: Partial<AppState['settings']>): AppS
     const subtasks = h.steps.map(([title, est, actual], si) => {
       const sid = id('sub');
       const start = atMinutes(day, 14 * 60 + si * 90);
-      sessions.push({ id: id('ses'), taskId, subtaskId: sid, plannedMin: est, actualMin: actual, start: start.toISOString(), end: new Date(start.getTime() + actual * 60_000).toISOString() });
+      sessions.push({ id: id('ses'), taskId, subtaskId: sid, plannedMin: est, actualMin: actual, start: start.toISOString(), end: new Date(start.getTime() + actual * 60_000).toISOString(), focus: si === 0 ? 3 : si === 1 ? 2 : 1 });
       return { id: sid, title, estimateMin: est, done: true, spentMin: actual, completedAt: new Date(start.getTime() + actual * 60_000).toISOString() };
     });
     tasks.push({ id: taskId, title: h.title, category: h.category, energy: 'medium', subtasks, firstStep: 'Open the assignment', createdAt: addDays(day, -2).toISOString(), completedAt: subtasks.at(-1)!.completedAt });

@@ -42,6 +42,8 @@ export interface FocusSession {
   actualMin: number;
   start: string;
   end: string;
+  /** Self-rated focus quality: 1 = scattered, 2 = okay, 3 = locked in. */
+  focus?: 1 | 2 | 3;
 }
 
 export interface BusyEvent {

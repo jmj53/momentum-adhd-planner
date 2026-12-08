@@ -7,6 +7,8 @@
 // - A movement block is placed right before the day's most demanding block (7).
 // - Nothing is scheduled in the wind-down window before bed (8).
 // - Breaks after each block, longer every third block (10).
+// - Load is levelled across the week (soft daily cap) and demanding work goes
+//   to the hours the user rates their focus best, once there is enough data.
 
 import { adjustEstimate, categoryFactor, type Observation } from './estimation';
 import { addDays, atMinutes, MIN, parseHHMM, startOfDay } from './time';
@@ -98,6 +100,8 @@ export interface PlanInput {
   settings: Settings;
   /** Focus block length to use (may be learned). Defaults to settings.focusBlockMin. */
   focusLen?: number;
+  /** Learned focus quality per hour of day (0..1, length 24). Demanding work goes to the best hours. */
+  hourScores?: number[] | null;
 }
 
 function buildDay(date: Date, now: number, input: PlanInput): DayFrame {
@@ -158,54 +162,79 @@ export function buildPlan(input: PlanInput): Plan {
   /** End time of the last placed chunk per subtask, so chunk order is kept. */
   const lastEnd = new Map<string, number>();
   const failedSubtasks = new Set<string>();
+  const chunks = sortChunks(chunkTasks(input.tasks, input.observations, focusLen));
+  // Level the load: aim for an even share of the week's work per day (a soft
+  // cap), and only go up to the hard daily cap when a deadline needs it.
+  const totalMin = chunks.reduce((a, c) => a + c.minutes, 0);
+  const usableDays = days.filter((d) => d.free.some(([a, b]) => b - a >= 10 * MIN)).length || 1;
+  const softCap = Math.min(s.maxFocusMinPerDay, Math.max(60, Math.ceil(totalMin / usableDays / 15) * 15));
+  const scores = input.hourScores;
 
-  for (const c of sortChunks(chunkTasks(input.tasks, input.observations, focusLen))) {
+  /** Best start in a day for a chunk: earliest, or the best-scoring hour for demanding work. */
+  const findSlot = (day: DayFrame, c: Chunk, notBefore: number): { start: number; intervalEnd: number } | null => {
+    const need = c.minutes * MIN;
+    const preferHours = !!scores && c.energy !== 'low';
+    let best: { start: number; intervalEnd: number; score: number } | null = null;
+    for (const [a, b] of day.free) {
+      const first = Math.max(a, notBefore);
+      const candidates = [first];
+      if (preferHours) {
+        // Every top of the hour inside the interval is also a candidate start.
+        const d = new Date(first);
+        d.setMinutes(0, 0, 0);
+        for (let t = d.getTime() + 60 * MIN; t + need <= b; t += 60 * MIN) candidates.push(t);
+      }
+      for (const start of candidates) {
+        const end = start + need;
+        if (end > b) continue;
+        if (c.deadline !== undefined && end > c.deadline) continue;
+        const score = preferHours ? scores![new Date(start).getHours()] : 0;
+        if (!best || score > best.score + 1e-9) best = { start, intervalEnd: b, score };
+        if (!preferHours) return best; // earliest fit wins
+      }
+    }
+    return best;
+  };
+
+  for (const c of chunks) {
     // If an earlier chunk of this subtask failed, later ones can't go first.
     if (failedSubtasks.has(c.subtaskId)) {
       unscheduled.push(toUnscheduled(c, horizonEnd));
       continue;
     }
-    const need = c.minutes * MIN;
     const notBefore = lastEnd.get(c.subtaskId) ?? 0;
-    let placed = false;
-    for (const day of days) {
-      if (day.focusMin + c.minutes > s.maxFocusMinPerDay) continue;
-      if ((day.perTask.get(c.taskId) ?? 0) + c.minutes > s.maxPerTaskPerDay) continue;
-      for (const [a, b] of day.free) {
-        const start = Math.max(a, notBefore);
-        const end = start + need;
-        if (end > b) continue;
-        if (c.deadline !== undefined && end > c.deadline) continue;
-        day.focusCount += 1;
-        const breakLen = (day.focusCount % 3 === 0 ? s.longBreakMin : s.breakMin) * MIN;
-        const breakEnd = Math.min(end + breakLen, b);
-        blocks.push({
-          id: '',
-          kind: 'focus',
-          start: new Date(start).toISOString(),
-          end: new Date(end).toISOString(),
-          title: c.title,
-          taskId: c.taskId,
-          subtaskId: c.subtaskId,
-          energy: c.energy,
-        });
-        if (breakEnd > end) {
-          blocks.push({ id: '', kind: 'break', start: new Date(end).toISOString(), end: new Date(breakEnd).toISOString(), title: 'Break' });
+    let choice: { day: DayFrame; start: number; intervalEnd: number } | null = null;
+    for (const cap of softCap < s.maxFocusMinPerDay ? [softCap, s.maxFocusMinPerDay] : [s.maxFocusMinPerDay]) {
+      for (const day of days) {
+        if (day.focusMin + c.minutes > cap) continue;
+        if ((day.perTask.get(c.taskId) ?? 0) + c.minutes > s.maxPerTaskPerDay) continue;
+        const slot = findSlot(day, c, notBefore);
+        if (slot) {
+          choice = { day, ...slot };
+          break;
         }
-        day.free = subtract(day.free, start, breakEnd);
-        day.wide = subtract(day.wide, start, breakEnd);
-        day.focusMin += c.minutes;
-        day.perTask.set(c.taskId, (day.perTask.get(c.taskId) ?? 0) + c.minutes);
-        lastEnd.set(c.subtaskId, end);
-        placed = true;
-        break;
       }
-      if (placed) break;
+      if (choice) break;
     }
-    if (!placed) {
+    if (!choice) {
       failedSubtasks.add(c.subtaskId);
       unscheduled.push(toUnscheduled(c, horizonEnd));
+      continue;
     }
+    const { day, start, intervalEnd } = choice;
+    const end = start + c.minutes * MIN;
+    day.focusCount += 1;
+    const breakLen = (day.focusCount % 3 === 0 ? s.longBreakMin : s.breakMin) * MIN;
+    const breakEnd = Math.min(end + breakLen, intervalEnd);
+    blocks.push({ id: '', kind: 'focus', start: new Date(start).toISOString(), end: new Date(end).toISOString(), title: c.title, taskId: c.taskId, subtaskId: c.subtaskId, energy: c.energy });
+    if (breakEnd > end) {
+      blocks.push({ id: '', kind: 'break', start: new Date(end).toISOString(), end: new Date(breakEnd).toISOString(), title: 'Break' });
+    }
+    day.free = subtract(day.free, start, breakEnd);
+    day.wide = subtract(day.wide, start, breakEnd);
+    day.focusMin += c.minutes;
+    day.perTask.set(c.taskId, (day.perTask.get(c.taskId) ?? 0) + c.minutes);
+    lastEnd.set(c.subtaskId, end);
   }
 
   if (s.includeMovement) {

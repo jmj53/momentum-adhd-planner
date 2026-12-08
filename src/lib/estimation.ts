@@ -142,3 +142,34 @@ export function suggestedFocusLength(sessionMinutes: number[], fallback: number)
   const median = s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
   return clamp(Math.round(median / 5) * 5, 10, 60);
 }
+
+/** Minimum rated sessions before hour preferences affect the schedule. */
+export const MIN_RATED_SESSIONS = 5;
+
+/**
+ * Learned focus quality per hour of day (0..1), from session ratings.
+ * Each rated session counts for every hour it overlapped. Hours with no data
+ * get the user's average, and every hour is shrunk toward that average, so a
+ * single great evening doesn't move all work to 11 PM.
+ * Returns null until there are enough rated sessions.
+ */
+export function focusByHour(sessions: { start: string; end: string; focus?: 1 | 2 | 3 }[]): number[] | null {
+  const rated = sessions.filter((s) => s.focus);
+  if (rated.length < MIN_RATED_SESSIONS) return null;
+  const toScore = (f: number) => (f - 1) / 2; // 1..3 -> 0..1
+  const mean = rated.reduce((a, s) => a + toScore(s.focus!), 0) / rated.length;
+  const sum = new Array(24).fill(0);
+  const n = new Array(24).fill(0);
+  for (const s of rated) {
+    const start = new Date(s.start);
+    const end = new Date(s.end);
+    const hours = new Set<number>([start.getHours()]);
+    for (let t = new Date(start); t < end; t.setMinutes(t.getMinutes() + 30)) hours.add(t.getHours());
+    for (const h of hours) {
+      sum[h] += toScore(s.focus!);
+      n[h] += 1;
+    }
+  }
+  const PRIOR = 2;
+  return sum.map((x, h) => (x + PRIOR * mean) / (n[h] + PRIOR));
+}

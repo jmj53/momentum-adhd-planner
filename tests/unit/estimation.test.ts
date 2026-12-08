@@ -9,6 +9,7 @@ import {
   overallFactor,
   signedErrorPct,
   suggestedFocusLength,
+  focusByHour,
   type Observation,
 } from '../../src/lib/estimation';
 import { sub, task } from './fixtures';
@@ -125,5 +126,26 @@ describe('suggestedFocusLength', () => {
     expect(suggestedFocusLength([20, 35, 40, 45, 50], 25)).toBe(40);
     expect(suggestedFocusLength([90, 100, 120], 25)).toBe(60);
     expect(suggestedFocusLength([5, 6, 7], 25)).toBe(10);
+  });
+});
+
+describe('focusByHour', () => {
+  const ses = (h: number, focus: 1 | 2 | 3, len = 25) => {
+    const start = new Date(2026, 11, 1, h, 0);
+    return { start: start.toISOString(), end: new Date(start.getTime() + len * 60_000).toISOString(), focus };
+  };
+  it('needs enough rated sessions', () => {
+    expect(focusByHour([ses(9, 3), ses(9, 3), ses(15, 1), { start: '', end: '' }])).toBeNull();
+  });
+  it('scores well-rated hours above poorly-rated ones, shrunk toward the average', () => {
+    const s = focusByHour([ses(9, 3), ses(9, 3), ses(9, 3), ses(15, 1), ses(15, 1), ses(15, 1)])!;
+    expect(s).toHaveLength(24);
+    expect(s[9]).toBeGreaterThan(s[15]);
+    expect(s[9]).toBeLessThan(1);
+    expect(s[3]).toBeCloseTo(0.5); // no data -> average
+  });
+  it('counts every hour a long session covers', () => {
+    const s = focusByHour([ses(14, 3, 90), ses(9, 1), ses(9, 1), ses(9, 1), ses(9, 1)])!;
+    expect(s[15]).toBeGreaterThan(s[9]);
   });
 });

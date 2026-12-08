@@ -44,6 +44,10 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
   const subtask = task?.subtasks.find((s) => s.id === target.subtaskId);
   const [timer, setTimer] = useState<TimerState>(() => startTimer(now().getTime(), target.plannedMin));
   const [summary, setSummary] = useState<Summary | null>(null);
+  /** Session waiting for a focus rating after 'Stop for now'. */
+  const [rateOnly, setRateOnly] = useState<string | null>(null);
+  const [lastSessionId, setLastSessionId] = useState<string | null>(null);
+  const [rated, setRated] = useState(false);
   const [stuckOpen, setStuckOpen] = useState(false);
   const [feeling, setFeeling] = useState('');
   const [unstuck, setUnstuck] = useState<Unstuck | null>(null);
@@ -70,15 +74,17 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
 
   const log = () => {
     const minutes = sessionMinutes(timer, now().getTime());
+    const id = uid('ses');
+    setLastSessionId(id);
     dispatch({
       type: 'logSession',
-      session: { id: uid('ses'), taskId: task.id, subtaskId: subtask.id, plannedMin: timer.plannedMin, actualMin: minutes, start: new Date(timer.startedAt).toISOString(), end: now().toISOString() },
+      session: { id, taskId: task.id, subtaskId: subtask.id, plannedMin: timer.plannedMin, actualMin: minutes, start: new Date(timer.startedAt).toISOString(), end: now().toISOString() },
     });
-    return minutes;
+    return { id, minutes };
   };
 
   const finishStep = () => {
-    const minutes = log();
+    const { minutes } = log();
     const at = now().toISOString();
     const before = categoryFactor(observationsFromTasks(state.tasks), task.category).factor;
     const actualTotal = subtask.spentMin + minutes;
@@ -99,8 +105,13 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
   };
 
   const stopForNow = () => {
-    if (v.elapsedMs >= 60_000) log();
-    onExit();
+    if (v.elapsedMs >= 60_000) setRateOnly(log().id);
+    else onExit();
+  };
+
+  const rate = (id: string | null, focus: 1 | 2 | 3) => {
+    if (id) dispatch({ type: 'rateSession', id, focus });
+    setRated(true);
   };
 
   const askUnstuck = async () => {
@@ -115,6 +126,34 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
       setLoading(false);
     }
   };
+
+  const ratingRow = (id: string | null) => (
+    <div className="rating" role="group" aria-label="How was your focus?">
+      <p>How was your focus?</p>
+      {rated ? (
+        <p className="muted small">Thanks. Momentum learns which hours work best for you.</p>
+      ) : (
+        <div className="row center">
+          <button onClick={() => rate(id, 1)}>Scattered</button>
+          <button onClick={() => rate(id, 2)}>Okay</button>
+          <button onClick={() => rate(id, 3)}>Locked in</button>
+        </div>
+      )}
+    </div>
+  );
+
+  if (rateOnly) {
+    return (
+      <div className="focus">
+        <div className="card summary" role="status">
+          <h1>Progress saved.</h1>
+          <p>The rest of this step moves to a later block automatically.</p>
+          {ratingRow(rateOnly)}
+          <button className="primary big" onClick={onExit}>Back to today</button>
+        </div>
+      </div>
+    );
+  }
 
   if (summary) {
     const err = summary.errorPct;
@@ -138,6 +177,7 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
           <p className="muted">
             Your {summary.category} time multiplier went from ×{summary.factorBefore.toFixed(2)} to ×{summary.factorAfter.toFixed(2)}. Future {summary.category} steps will be planned with it.
           </p>
+          {ratingRow(lastSessionId)}
           <button className="primary big" onClick={onExit}>Back to today</button>
         </div>
       </div>

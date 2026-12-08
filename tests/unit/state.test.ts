@@ -85,3 +85,11 @@ describe('persistence', () => {
     expect(exportData(s)).not.toContain('sk-ant-secret');
   });
 });
+
+describe('rateSession', () => {
+  it('stores a focus rating on the session', () => {
+    let s = reducer(initialState(), { type: 'logSession', session: { id: 'x', taskId: 't', subtaskId: 's', plannedMin: 25, actualMin: 25, start: '', end: '' } });
+    s = reducer(s, { type: 'rateSession', id: 'x', focus: 3 });
+    expect(s.sessions[0].focus).toBe(3);
+  });
+});

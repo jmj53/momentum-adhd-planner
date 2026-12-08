@@ -255,3 +255,58 @@ describe('buildPlan invariants (property-based)', () => {
     });
   });
 });
+
+describe('load levelling and best hours', () => {
+  it('evens out the week instead of front-loading (demo-like week)', () => {
+    const tasks = [
+      task('A', [sub('a1', 60), sub('a2', 60)], { deadline: iso(6, 23) }),
+      task('B', [sub('b1', 60), sub('b2', 60)], { deadline: iso(6, 23) }),
+      task('C', [sub('c1', 60), sub('c2', 60)], { deadline: iso(6, 23) }),
+    ];
+    const p = plan({ tasks });
+    const perDay = new Map<number, number>();
+    for (const b of focus(p)) perDay.set(new Date(b.start).getDate(), (perDay.get(new Date(b.start).getDate()) ?? 0) + mins(b));
+    // 360 min over 7 days -> soft cap 60/day: no day over 60, at least 6 days used.
+    expect(Math.max(...perDay.values())).toBeLessThanOrEqual(60);
+    expect(perDay.size).toBeGreaterThanOrEqual(6);
+  });
+
+  it('still uses the hard cap when a deadline needs it', () => {
+    const urgent = task('Urgent', [sub('x', 200)], { deadline: iso(0, 21) });
+    const later = task('Later', [sub('y', 100)], { deadline: iso(6, 21) });
+    const p = plan({ tasks: [urgent, later], settings: settings({ maxPerTaskPerDay: 240 }) });
+    expect(p.unscheduled).toEqual([]);
+    const today = focus(p).filter((b) => b.taskId === urgent.id).reduce((a, b) => a + mins(b), 0);
+    expect(today).toBe(200);
+  });
+
+  it('puts demanding work in the best-rated hours, and easy work first-fit', () => {
+    const scores = new Array(24).fill(0.3);
+    scores[15] = 0.9; // 3 PM is the user's best hour
+    const hard = task('Hard', [sub('x', 25)], { energy: 'high' });
+    const easy = task('Easy', [sub('y', 25)], { energy: 'low' });
+    const p = buildPlan({ now: MONDAY_8AM, days: 1, tasks: [hard, easy], observations: [], busy: [], settings: settings({ includeMovement: false }), hourScores: scores });
+    expect(new Date(focus(p).find((b) => b.taskId === hard.id)!.start).getHours()).toBe(15);
+    expect(focus(p).find((b) => b.taskId === easy.id)!.start).toBe(iso(0, 9));
+  });
+
+  it('keeps all invariants with random hour scores (property)', () => {
+    fc.assert(
+      fc.property(fc.array(arbTask, { maxLength: 6 }), fc.array(arbBusy, { maxLength: 8 }), arbSettings, fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: 24, maxLength: 24 }), (t, b, s, hs) => {
+        const { input } = build(t, b, s);
+        const p = buildPlan({ ...input, hourScores: hs });
+        const bs = p.blocks.filter((x) => x.kind !== 'winddown').sort((x, y) => x.start.localeCompare(y.start));
+        for (let i = 1; i < bs.length; i++) expect(bs[i].start >= bs[i - 1].end).toBe(true);
+        for (const x of p.blocks.filter((y) => y.kind === 'focus')) {
+          const tk = input.tasks.find((y) => y.id === x.taskId)!;
+          if (tk.deadline) expect(x.end <= new Date(tk.deadline).toISOString()).toBe(true);
+          for (const e of input.busy) expect(x.end <= e.start || x.start >= e.end).toBe(true);
+        }
+        const want = chunkTasks(input.tasks, [], input.settings.focusBlockMin).reduce((a, c) => a + c.minutes, 0);
+        const got = focus(p).reduce((a, x) => a + mins(x), 0) + p.unscheduled.reduce((a, u) => a + u.minutes, 0);
+        expect(got).toBe(want);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});

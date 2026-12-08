@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { ClaudeAssistant, type Assistant } from './lib/ai';
 import { LocalAssistant } from './lib/localAssistant';
-import { observationsFromTasks, suggestedFocusLength } from './lib/estimation';
+import { focusByHour, observationsFromTasks, suggestedFocusLength } from './lib/estimation';
 import { buildPlan } from './lib/scheduler';
 import { loadState, reducer, saveState, type Action } from './lib/state';
 import type { AppState } from './lib/types';
@@ -54,13 +54,14 @@ export function StoreProvider({ children, initial, assistantFactory, now = () =>
         busy: s.busy,
         settings: s.settings,
         focusLen: suggestedFocusLength(s.sessions.map((x) => x.actualMin), s.settings.focusBlockMin),
+        hourScores: focusByHour(s.sessions),
       }),
     });
   };
 
   // Re-plan whenever the inputs change, so missed or changed work is
   // rescheduled automatically instead of piling up as "overdue".
-  useEffect(replan, [state.tasks, state.busy, state.settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(replan, [state.tasks, state.busy, state.settings, state.sessions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value: Store = {
     state,

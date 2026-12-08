@@ -23,6 +23,7 @@ export type Action =
   | { type: 'deleteTask'; id: string }
   | { type: 'setSubtaskDone'; taskId: string; subtaskId: string; done: boolean; at: string }
   | { type: 'logSession'; session: FocusSession }
+  | { type: 'rateSession'; id: string; focus: 1 | 2 | 3 }
   | { type: 'replaceIcsBusy'; events: BusyEvent[] }
   | { type: 'addBusy'; event: BusyEvent }
   | { type: 'removeBusy'; id: string }
@@ -83,6 +84,8 @@ export function reducer(state: AppState, action: Action): AppState {
         ),
       };
     }
+    case 'rateSession':
+      return { ...state, sessions: state.sessions.map((x) => (x.id === action.id ? { ...x, focus: action.focus } : x)) };
     case 'replaceIcsBusy':
       return { ...state, busy: [...state.busy.filter((b) => b.source !== 'ics'), ...action.events] };
     case 'addBusy':
