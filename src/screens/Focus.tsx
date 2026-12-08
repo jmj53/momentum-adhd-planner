@@ -3,6 +3,7 @@ import { AssistantError, type Unstuck } from '../lib/ai';
 import { adjustEstimate, categoryFactor, observationsFromTasks, signedErrorPct } from '../lib/estimation';
 import { extend, fmtClock, pause, resume, sessionMinutes, startTimer, view, type TimerState } from '../lib/timer';
 import { fmtDuration, uid } from '../lib/time';
+import { CaptureForm } from '../components/Capture';
 import { useStore, useTick } from '../store';
 
 export interface FocusTarget {
@@ -245,6 +246,12 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
           )}
         </div>
       )}
+
+      <details className="card park">
+        <summary>Distracting thought? Park it</summary>
+        <p className="muted small">Write it down and get back to work. It waits in your inbox.</p>
+        <CaptureForm label="Park a thought" placeholder="e.g. Email the TA about the extension" />
+      </details>
 
       <div className="row center bottom-actions">
         <button className="primary big" onClick={finishStep}>Finished this step</button>

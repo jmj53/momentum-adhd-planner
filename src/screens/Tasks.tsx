@@ -3,6 +3,7 @@ import { AssistantError } from '../lib/ai';
 import { adjustEstimate, categoryFactor, observationsFromTasks } from '../lib/estimation';
 import { fmtDuration, uid } from '../lib/time';
 import { CATEGORIES, type Category, type Energy, type Task } from '../lib/types';
+import { Icon } from '../components/Icon';
 import { useStore } from '../store';
 import type { FocusTarget } from './Focus';
 
@@ -18,6 +19,8 @@ interface Draft {
   ifThen: string;
   ifThenOptions: string[];
   encouragement: string;
+  /** Inbox item this task came from; removed from the inbox on save. */
+  inboxId?: string;
 }
 
 const emptyDraft = (): Draft => ({
@@ -97,6 +100,7 @@ function TaskEditor({ initial, onDone }: { initial: Draft; onDone: () => void })
       completedAt: existing?.completedAt,
     };
     dispatch({ type: existing ? 'updateTask' : 'addTask', task });
+    if (d.inboxId) dispatch({ type: 'removeInbox', id: d.inboxId });
     onDone();
   };
 
@@ -195,6 +199,23 @@ export function Tasks({ onStartFocus, startNew = false }: { onStartFocus: (t: Fo
         <h1 id="tasks-h">Tasks</h1>
         <button className="primary" onClick={() => setEditing(emptyDraft())}>+ New task</button>
       </div>
+      {state.inbox.length > 0 && (
+        <div className="card inbox" aria-labelledby="inbox-h">
+          <h2 id="inbox-h"><Icon name="inbox" size={20} /> Inbox <span className="muted small">({state.inbox.length})</span></h2>
+          <p className="muted small">Thoughts you parked. Turn each into a task, or let it go.</p>
+          <ul className="list">
+            {state.inbox.map((i) => (
+              <li key={i.id}>
+                <span>{i.text}</span>
+                <span className="row">
+                  <button onClick={() => setEditing({ ...emptyDraft(), title: i.text, inboxId: i.id })}>Make it a task</button>
+                  <button className="icon" aria-label={`Remove "${i.text}" from inbox`} onClick={() => dispatch({ type: 'removeInbox', id: i.id })}><Icon name="close" size={16} /></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {open.length === 0 && <p className="muted">Nothing here yet. Add one thing you've been avoiding; small is fine.</p>}
       <ul className="tasks">{open.map(renderTask)}</ul>
       {done.length > 0 && (

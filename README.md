@@ -17,11 +17,14 @@ It started as a reminders app proposal. After [researching what actually helps p
 | Exercise helps focus short-term | A movement block is scheduled right before the day's most demanding block. |
 | Late body clock, poor sleep | Fixed wake time and a protected wind-down window; no work is ever scheduled in it. |
 | Missed plans pile up into guilt | No streaks, no red "overdue" walls. Unfinished work is quietly rescheduled. Kind wording throughout. |
+| Working memory overload: stray thoughts derail focus | **Quick capture** button on every screen, and "Park a thought" inside Focus mode. Thoughts go to an inbox to sort later. |
+| Planning routines are the core of CBT for adult ADHD | A **weekly review** (about 5 minutes): see your wins, decide on loose ends (missed deadlines, work that won't fit, tasks untouched for a week), empty the inbox, and check next week. Today shows a banner when it's due. |
+| Everyone focuses better at different times | Rate each session (Scattered / Okay / Locked in). After 5 ratings, demanding steps go in your best hours. Work is levelled across the week instead of front-loaded. |
 | Schedules need adjusting | Tell the assistant in plain words ("keep Friday evenings free", "days are too packed") and it changes the settings and re-plans. |
 
 **Free by default.** Everything works without an API key or internet connection: a built-in assistant breaks tasks down from templates (it reads sizes like "5-page", "1500 words", or "chapters 3-6"), suggests smaller steps when you're stuck, and understands schedule feedback like "no work Friday after 5pm" or "days are too packed". Adding an Anthropic API key in Settings switches to Claude, which handles unusual tasks and free-form feedback better.
 
-Other features: import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, backups, dark mode, installable on a phone (PWA), works offline except for the AI features.
+Other features: a calendar-style Week grid (or a list), import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, an estimate-accuracy trend chart, backups, light/dark/system theme, installable on a phone (PWA), works offline except for Claude.
 
 ## Quick start
 
@@ -92,8 +95,11 @@ src/
     localAssistant.ts  free built-in assistant (rules and templates, no network)
     state.ts        reducer + persistence
     timer.ts        focus timer math
+    review.ts       weekly review: wins, loose ends, when it's due
+    grid.ts         Week grid layout math
     demo.ts         sample data
-  screens/        Today, Tasks, Focus, Week, Insights, Settings
+  screens/        Today, Tasks, Focus, Week, Insights, Settings, Review
+  components/     capture button, feedback box, icons, block row
   store.tsx       React context: state, auto-replan, assistant
 tests/
   unit/           Vitest unit, property, and component tests

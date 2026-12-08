@@ -1,6 +1,6 @@
 // App state reducer. Pure, so it is unit-tested directly.
 
-import { DEFAULT_SETTINGS, type AppState, type BusyEvent, type FocusSession, type Plan, type Settings, type Task } from './types';
+import { DEFAULT_SETTINGS, type AppState, type BusyEvent, type FocusSession, type InboxItem, type Plan, type Settings, type Task } from './types';
 
 export const STORAGE_KEY = 'momentum.v1';
 
@@ -14,6 +14,7 @@ export function initialState(): AppState {
     plan: null,
     feedbackLog: [],
     onboarded: false,
+    inbox: [],
   };
 }
 
@@ -31,6 +32,9 @@ export type Action =
   | { type: 'setPlan'; plan: Plan | null }
   | { type: 'addFeedback'; from: 'user' | 'assistant'; text: string; at: string }
   | { type: 'finishOnboarding' }
+  | { type: 'addInbox'; item: InboxItem }
+  | { type: 'removeInbox'; id: string }
+  | { type: 'finishReview'; at: string }
   | { type: 'replaceState'; state: AppState };
 
 function withCompletion(task: Task, at: string): Task {
@@ -100,6 +104,12 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, feedbackLog: [...state.feedbackLog, { at: action.at, from: action.from, text: action.text }] };
     case 'finishOnboarding':
       return { ...state, onboarded: true };
+    case 'addInbox':
+      return { ...state, inbox: [...state.inbox, action.item] };
+    case 'removeInbox':
+      return { ...state, inbox: state.inbox.filter((i) => i.id !== action.id) };
+    case 'finishReview':
+      return { ...state, lastReviewAt: action.at };
     case 'replaceState':
       return action.state;
   }
@@ -120,6 +130,8 @@ export function hydrate(raw: unknown): AppState {
     plan: r.plan ?? null,
     feedbackLog: Array.isArray(r.feedbackLog) ? r.feedbackLog : [],
     onboarded: !!r.onboarded,
+    inbox: Array.isArray(r.inbox) ? r.inbox : [],
+    lastReviewAt: typeof r.lastReviewAt === 'string' ? r.lastReviewAt : undefined,
   };
 }
 

@@ -47,7 +47,7 @@ test('focus session teaches the app how long things take', async ({ page }) => {
   await addEssayTask(page);
   await openTab(page, 'Today');
 
-  await page.getByRole('button', { name: /^Start / }).click();
+  await page.getByRole('button', { name: /^Start \d/ }).click();
   await expect(page.getByRole('heading', { name: 'Outline main arguments' })).toBeVisible();
   await expect(page.getByTestId('clock')).toHaveText('25:00');
 
@@ -83,6 +83,9 @@ test('"Just 5 minutes" and "I\'m stuck" help with starting', async ({ page }) =>
 
   await page.clock.fastForward('03:00');
   await page.getByRole('button', { name: 'Stop for now' }).click();
+  await expect(page.getByRole('heading', { name: 'Progress saved.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Locked in' }).click();
+  await page.getByRole('button', { name: 'Back to today' }).click();
   await openTab(page, 'Tasks');
   await expect(page.getByText('3 min / 25 min')).toBeVisible();
 });
@@ -199,4 +202,52 @@ test('the plan exports to a calendar file', async ({ page }) => {
   const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
   expect(text).toContain('BEGIN:VCALENDAR');
   expect(text).toContain('SUMMARY:History essay: Outline main arguments');
+});
+
+test('capture a thought, then sort it in the weekly review', async ({ page }) => {
+  await addEssayTask(page);
+  await openTab(page, 'Today');
+
+  await page.getByRole('button', { name: 'Quick capture' }).click();
+  await page.getByLabel('Capture a thought').fill('Book dentist appointment');
+  await page.getByLabel('Capture a thought').press('Enter');
+  await expect(page.getByText('Saved to inbox.')).toBeVisible();
+
+  await expect(page.getByTestId('review-banner')).toContainText('1 thought waiting');
+  await page.getByTestId('review-banner').getByRole('button', { name: 'Start review' }).click();
+  await expect(page.getByTestId('win-message')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Add as task' }).click();
+  await expect(page.getByText('Inbox is empty. Nice.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Start the week' }).click();
+
+  await expect(page.getByTestId('review-banner')).toHaveCount(0);
+  await openTab(page, 'Tasks');
+  await expect(page.getByRole('heading', { name: 'Book dentist appointment' })).toBeVisible();
+  // The review is remembered across reloads.
+  await page.reload();
+  await expect(page.getByTestId('review-banner')).toHaveCount(0);
+});
+
+test('week grid shows the plan on a time axis and the theme can be switched', async ({ page }) => {
+  await addEssayTask(page);
+  await openTab(page, 'Week');
+  const today = page.getByTestId('day').first();
+  await expect(today).toHaveClass(/wgrid-col/);
+  await expect(today.getByLabel(/^Now,/)).toBeAttached();
+  const block = page.locator('.gblock.kind-focus').first();
+  await expect(block).toBeVisible();
+  // Blocks are positioned by time: the 9 AM line sits above the first block of a later hour.
+  const [first, second] = await page.locator('.gblock.kind-focus').evaluateAll((els) => els.slice(0, 2).map((e) => ({ top: (e as HTMLElement).offsetTop, col: e.parentElement })));
+  if (second && first.col === second.col) expect(second.top).toBeGreaterThan(first.top);
+
+  await page.getByRole('button', { name: /^Theme:/ }).click(); // system -> light
+  await page.getByRole('button', { name: /^Theme:/ }).click(); // light -> dark
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // Colors fade over 0.2s, so poll until the dark background has settled.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 21, 28)');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

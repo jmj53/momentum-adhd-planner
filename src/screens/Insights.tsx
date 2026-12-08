@@ -1,4 +1,4 @@
-import { allCategoryFactors, backtest, observationsFromTasks, signedErrorPct } from '../lib/estimation';
+import { allCategoryFactors, backtest, backtestSeries, observationsFromTasks, signedErrorPct } from '../lib/estimation';
 import { addDays, fmtDuration, sameDay, startOfDay } from '../lib/time';
 import { CATEGORIES } from '../lib/types';
 import { useStore } from '../store';
@@ -8,6 +8,7 @@ export function Insights() {
   const obs = observationsFromTasks(state.tasks);
   const factors = allCategoryFactors(obs);
   const bt = backtest(obs);
+  const series = backtestSeries(obs, 5);
   const today = startOfDay(now());
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const perDay = days.map((d) => state.sessions.filter((s) => sameDay(new Date(s.start), d)).reduce((a, s) => a + s.actualMin, 0));
@@ -60,6 +61,7 @@ export function Insights() {
           <p>Average error of your raw guesses: <strong>{bt.rawMape}%</strong></p>
           <p>Average error after Momentum's correction: <strong data-testid="corrected-error">{bt.correctedMape}%</strong></p>
           <p className="muted small">Checked by replaying your last {bt.n} finished steps, each using only what was known before it.</p>
+          {series.length >= 2 && <TrendChart series={series} />}
         </div>
       )}
 
@@ -75,5 +77,42 @@ export function Insights() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Rolling estimate error over time: your raw guesses vs. after Momentum's correction. */
+function TrendChart({ series }: { series: { raw: number; corrected: number }[] }) {
+  const W = 320;
+  const H = 140;
+  const P = { l: 34, r: 8, t: 10, b: 20 };
+  const max = Math.max(20, ...series.flatMap((p) => [p.raw, p.corrected]));
+  const top = Math.ceil(max / 20) * 20;
+  const x = (i: number) => P.l + (i / (series.length - 1)) * (W - P.l - P.r);
+  const y = (v: number) => P.t + (1 - v / top) * (H - P.t - P.b);
+  const path = (k: 'raw' | 'corrected') => series.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
+  const last = series[series.length - 1];
+  const ticks = [0, top / 2, top];
+  return (
+    <figure className="trend">
+      <figcaption className="small">Error over time (rolling average of 5 steps)</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Estimate error trend. Latest: raw guesses ${last.raw}%, after correction ${last.corrected}%.`} data-testid="trend-chart">
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} className="grid-line" />
+            <text x={P.l - 6} y={y(v) + 4} textAnchor="end" className="axis">{v}%</text>
+          </g>
+        ))}
+        <text x={P.l} y={H - 4} className="axis">older</text>
+        <text x={W - P.r} y={H - 4} textAnchor="end" className="axis">recent</text>
+        <path d={path('raw')} className="line raw" />
+        <path d={path('corrected')} className="line corrected" />
+        <circle cx={x(series.length - 1)} cy={y(last.raw)} r={3.5} className="dot raw" />
+        <circle cx={x(series.length - 1)} cy={y(last.corrected)} r={3.5} className="dot corrected" />
+      </svg>
+      <div className="legend small">
+        <span><i className="swatch raw" /> Your raw guess</span>
+        <span><i className="swatch corrected" /> With Momentum's correction</span>
+      </div>
+    </figure>
   );
 }

@@ -6,12 +6,12 @@ How we know Momentum works. The approach: keep every decision the app makes in *
 
 | Suite | Count | Result |
 |---|---|---|
-| Unit + property + component (Vitest) | 112 tests, 9 files | All pass |
-| End-to-end (Playwright) | 10 flows × 2 devices (desktop, Pixel 7) = 20 | All pass |
+| Unit + property + component (Vitest) | 137 tests, 11 files | All pass |
+| End-to-end (Playwright) | 12 flows × 2 devices (desktop, Pixel 7) = 24 | All pass |
 | Typecheck (TypeScript strict) | whole project | Clean |
 | Live AI checks | 6 tests | Run by the user with their own API key |
 
-Line coverage from the Vitest run: logic modules 91–100% (`scheduler.ts` 100%, `ics.ts` 100%, `timer.ts` 100%, `state.ts` 98%, `estimation.ts` 96%, `ai.ts` 95%); 86% overall. Settings-screen paths (file import, API key entry) are covered by the Playwright tests instead.
+Line coverage from the Vitest run: logic modules 95–100% (`scheduler.ts` 100%, `ics.ts` 100%, `timer.ts` 100%, `grid.ts` 100%, `state.ts` 98%, `review.ts` 97%, `ai.ts` 95%); 88% overall. Settings-screen paths (file import, API key entry) are covered by the Playwright tests instead.
 
 Reproduce:
 
@@ -35,6 +35,8 @@ The scheduler is the riskiest code: lots of edge cases (classes, deadlines, bedt
 
 Plus example tests for specific behaviors: work spread over ≥3 days, earliest deadline first, 10-minute buffer after class, no work in wind-down, movement right before the hardest block, blocked windows from feedback respected, bedtime after midnight, deterministic output.
 
+**Load levelling and best hours.** Work is spread so no day is much heavier than the week's average needs (a soft daily cap, raised to the hard cap only when a deadline requires it); a test checks that a light week isn't front-loaded into the first evening. Once there are 5+ rated focus sessions, demanding steps go in the hours the user rated best; tests check that a morning person's hard work moves to the morning, that low-energy work is not moved, and the property tests re-run every invariant with random hour scores.
+
 ## 2. Time-learning model
 
 [`tests/unit/estimation.test.ts`](../tests/unit/estimation.test.ts) checks the math does what the research needs:
@@ -46,6 +48,8 @@ Plus example tests for specific behaviors: work spread over ≥3 days, earliest 
 - An empty category borrows the user's overall multiplier.
 - Recent behavior outweighs old behavior.
 - Property: for any random history, the multiplier stays in [0.5, 4] and confidence in [0, 1).
+- `focusByHour` returns nothing until 5 rated sessions exist, and shrinks toward the user's average so one great late night doesn't move all work to 11 PM.
+- **Trend series**: the rolling error used by the Insights chart matches the overall backtest when the window covers everything, and for a consistent 1.6× user the corrected line falls while the raw line stays flat.
 - **Backtest**: replaying a consistent user's history, each prediction using only earlier data, the corrected error is lower than the raw-guess error. The Insights screen runs the same backtest on the real user's data, so the user can see whether the learning is helping them.
 
 ## 3. Calendar import/export
@@ -90,7 +94,9 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 
 ## 6. User interface
 
-**Component tests** ([`tests/unit/ui.test.tsx`](../tests/unit/ui.test.tsx)) render the whole app with demo data, a fixed clock, and a fake assistant: Today's next-block card, Insights multipliers, Week with busy events, feedback changing settings, the add-task flow, the "didn't fit" notice, Focus mode logging +50% error, and the "I'm stuck" flow.
+**Component tests** ([`tests/unit/ui.test.tsx`](../tests/unit/ui.test.tsx)) render the whole app with demo data, a fixed clock, and a fake assistant: Today's next-block card, Insights multipliers, Week with busy events, feedback changing settings, the add-task flow, the "didn't fit" notice, Focus mode logging +50% error, and the "I'm stuck" flow. Also: quick capture → inbox → "Make it a task" (item leaves the inbox on save); parking a thought in Focus mode without leaving the timer; the full weekly review (wins, moving a missed deadline, turning an inbox item into a task, "Start the week" hiding the banner); the Week grid with a now line and the Grid/List switch; the theme toggle cycling system → light → dark.
+
+**Weekly review and grid logic** ([`tests/unit/review.test.ts`](../tests/unit/review.test.ts), [`tests/unit/grid.test.ts`](../tests/unit/grid.test.ts)): the week summary only counts work since the last review; loose ends find missed deadlines, work that won't fit, and tasks untouched for a week (but not new or started ones); the review is due after 6 days or on an unreviewed Sunday; grid positions are correct, clipped at the day edges, and (property test) always inside the column.
 
 **End-to-end tests** ([`tests/e2e/app.spec.ts`](../tests/e2e/app.spec.ts)) run the production build in Chromium at desktop and phone sizes. The Claude API is intercepted at the network level (so the real SDK, request, and parsing code run), and Playwright's clock control makes time deterministic:
 
@@ -103,6 +109,8 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 7. No API key: breakdown, "I'm stuck", and schedule feedback all work with the built-in assistant and zero external network requests. A rejected (401) key gives a friendly message.
 8. Manual task entry without AI, required first step enforced, data survives reload, completed tasks move to Finished.
 9. Plan exports to a valid .ics download.
+10. Quick capture from the floating button → review banner says a thought is waiting → full weekly review → inbox item becomes a task → banner gone, and still gone after reload.
+11. Week grid: today's column has a now line, blocks are positioned by time; theme switch to dark changes the page colors and survives reload.
 
 ## 7. Manual checks done during development
 

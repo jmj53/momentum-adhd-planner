@@ -3,7 +3,7 @@ import { demoState } from '../lib/demo';
 import { importIcs } from '../lib/ics';
 import { exportData, hydrate, initialState } from '../lib/state';
 import { addDays, fmtDay, fmtTime, startOfDay, uid } from '../lib/time';
-import type { Settings } from '../lib/types';
+import type { Settings, Theme } from '../lib/types';
 import { PLAN_DAYS, useStore } from '../store';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -101,6 +101,17 @@ export function SettingsScreen() {
             <option value="claude-opus-5-5">Claude Opus 5.5 (best)</option>
             <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, cheaper)</option>
             <option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="card">
+        <h2>Appearance</h2>
+        <label>Theme
+          <select value={s.theme ?? 'system'} onChange={(e) => set({ theme: e.target.value as Theme })}>
+            <option value="system">Match my device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
           </select>
         </label>
       </div>

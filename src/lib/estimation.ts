@@ -112,21 +112,47 @@ export function signedErrorPct(estimateMin: number, actualMin: number): number {
  * the learned factor (computed only from earlier observations) would have had.
  * Used by Insights to show whether the app's corrections are helping.
  */
-export function backtest(obs: Observation[]): { rawMape: number; correctedMape: number; n: number } {
+/** Per-step replay: each step's raw and corrected error, using only data from before it. */
+export function backtestSteps(obs: Observation[]): { completedAt: string; raw: number; corrected: number }[] {
   const sorted = [...obs].sort((a, b) => a.completedAt.localeCompare(b.completedAt));
-  let raw = 0;
-  let corrected = 0;
-  let n = 0;
+  const out: { completedAt: string; raw: number; corrected: number }[] = [];
   for (let i = 1; i < sorted.length; i++) {
     const o = sorted[i];
     const f = categoryFactor(sorted.slice(0, i), o.category).factor;
-    raw += Math.abs(o.actualMin - o.estimateMin) / o.actualMin;
-    corrected += Math.abs(o.actualMin - o.estimateMin * f) / o.actualMin;
-    n++;
+    out.push({
+      completedAt: o.completedAt,
+      raw: Math.abs(o.actualMin - o.estimateMin) / o.actualMin,
+      corrected: Math.abs(o.actualMin - o.estimateMin * f) / o.actualMin,
+    });
   }
-  return n === 0
-    ? { rawMape: 0, correctedMape: 0, n: 0 }
-    : { rawMape: Math.round((raw / n) * 100), correctedMape: Math.round((corrected / n) * 100), n };
+  return out;
+}
+
+export function backtest(obs: Observation[]): { rawMape: number; correctedMape: number; n: number } {
+  const steps = backtestSteps(obs);
+  const n = steps.length;
+  if (n === 0) return { rawMape: 0, correctedMape: 0, n: 0 };
+  const mean = (k: 'raw' | 'corrected') => Math.round((steps.reduce((a, s) => a + s[k], 0) / n) * 100);
+  return { rawMape: mean('raw'), correctedMape: mean('corrected'), n };
+}
+
+/**
+ * Rolling average error (%) over the last `window` replayed steps, for the
+ * Insights trend chart. One point per step once the window is full (or from
+ * the first step if there are fewer).
+ */
+export function backtestSeries(obs: Observation[], window = 5): { raw: number; corrected: number }[] {
+  const steps = backtestSteps(obs);
+  const w = Math.max(1, Math.min(window, steps.length));
+  const out: { raw: number; corrected: number }[] = [];
+  for (let i = w - 1; i < steps.length; i++) {
+    const slice = steps.slice(i - w + 1, i + 1);
+    out.push({
+      raw: Math.round((slice.reduce((a, s) => a + s.raw, 0) / w) * 100),
+      corrected: Math.round((slice.reduce((a, s) => a + s.corrected, 0) / w) * 100),
+    });
+  }
+  return out;
 }
 
 /**

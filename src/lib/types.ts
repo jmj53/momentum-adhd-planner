@@ -84,6 +84,7 @@ export interface Settings {
   blockedWindows: BlockedWindow[];
   apiKey: string;
   model: string;
+  theme: Theme;
 }
 
 export type BlockKind = 'focus' | 'break' | 'movement' | 'winddown';
@@ -114,6 +115,14 @@ export interface Plan {
   unscheduled: UnscheduledChunk[];
 }
 
+export interface InboxItem {
+  id: string;
+  text: string;
+  at: string;
+}
+
+export type Theme = 'system' | 'light' | 'dark';
+
 export interface AppState {
   version: 1;
   tasks: Task[];
@@ -124,6 +133,10 @@ export interface AppState {
   /** Chat-style log of schedule feedback and the assistant's replies. */
   feedbackLog: { at: string; from: 'user' | 'assistant'; text: string }[];
   onboarded: boolean;
+  /** Quick-capture brain dump, sorted into tasks later. */
+  inbox: InboxItem[];
+  /** When the weekly planning ritual was last finished. */
+  lastReviewAt?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -143,4 +156,5 @@ export const DEFAULT_SETTINGS: Settings = {
   blockedWindows: [],
   apiKey: '',
   model: 'claude-opus-5-5',
+  theme: 'system',
 };

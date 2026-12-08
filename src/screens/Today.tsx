@@ -1,11 +1,12 @@
 import type { Tab } from '../App';
 import { BlockRow } from '../components/BlockRow';
+import { reviewDue } from '../lib/review';
 import { currentAndNext } from '../lib/scheduler';
 import { fmtDuration, fmtTime, minutesBetween, sameDay } from '../lib/time';
 import { useStore, useTick } from '../store';
 import type { FocusTarget } from './Focus';
 
-export function Today({ onStartFocus, goTo }: { onStartFocus: (t: FocusTarget) => void; goTo: (t: Tab, opts?: { newTask?: boolean }) => void }) {
+export function Today({ onStartFocus, goTo, onReview }: { onStartFocus: (t: FocusTarget) => void; goTo: (t: Tab, opts?: { newTask?: boolean }) => void; onReview?: () => void }) {
   const { state, now } = useStore();
   useTick(30_000);
   const t = now();
@@ -29,6 +30,16 @@ export function Today({ onStartFocus, goTo }: { onStartFocus: (t: FocusTarget) =
     <section aria-labelledby="today-h">
       <h1 id="today-h">{greeting}</h1>
       <p className="muted">{t.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+
+      {onReview && reviewDue(state, t) && (
+        <div className="card review-banner" data-testid="review-banner">
+          <div>
+            <strong>Time for your weekly review</strong>
+            <p className="muted small">About 5 minutes: see your wins, decide on loose ends, and set up next week.{state.inbox.length > 0 ? ` ${state.inbox.length} thought${state.inbox.length === 1 ? '' : 's'} waiting in your inbox.` : ''}</p>
+          </div>
+          <button className="primary" onClick={onReview}>Start review</button>
+        </div>
+      )}
 
       {openTasks.length === 0 && (
         <div className="card welcome">

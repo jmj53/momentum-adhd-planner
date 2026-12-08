@@ -129,3 +129,98 @@ describe('planSummary', () => {
     expect(text).toContain('Did not fit: Big');
   });
 });
+
+describe('Quick capture and inbox', () => {
+  it('captures a thought from any tab and turns it into a task', async () => {
+    renderApp(demoState(NOW));
+    await userEvent.click(screen.getByRole('button', { name: 'Quick capture' }));
+    await userEvent.type(screen.getByLabelText('Capture a thought'), 'Email the TA{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent('Saved to inbox.');
+
+    await userEvent.click(tab('Tasks'));
+    const inbox = screen.getByRole('heading', { name: /Inbox/ }).closest('.card') as HTMLElement;
+    expect(within(inbox).getByText('Email the TA')).toBeInTheDocument();
+    await userEvent.click(within(inbox).getByRole('button', { name: 'Make it a task' }));
+    expect(screen.getByLabelText('What do you need to do?')).toHaveValue('Email the TA');
+    await userEvent.click(screen.getByRole('button', { name: 'Break it down for me' }));
+    await screen.findByText('Small and doable.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(screen.queryByRole('heading', { name: /Inbox/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Email the TA' })).toBeInTheDocument();
+  });
+
+  it('lets you park a thought without leaving focus mode', async () => {
+    renderApp(demoState(NOW));
+    await userEvent.click(within(screen.getByTestId('now-card')).getByRole('button', { name: /^Start/ }));
+    await userEvent.click(screen.getByText('Distracting thought? Park it'));
+    await userEvent.type(screen.getByLabelText('Park a thought'), 'Buy printer ink{Enter}');
+    expect(screen.getByText('Saved to inbox.')).toBeInTheDocument();
+    expect(screen.getByTestId('clock')).toBeInTheDocument(); // still focusing
+  });
+});
+
+describe('Weekly review', () => {
+  it('walks through wins, loose ends, inbox, and next week, then stops nagging', async () => {
+    const s = demoState(NOW);
+    s.inbox = [{ id: 'i1', text: 'Plan spring schedule', at: NOW.toISOString() }];
+    const missed = task('Lab report', [sub('Write it', 30)], { deadline: new Date(2026, 11, 5).toISOString() });
+    s.tasks = [...s.tasks, missed];
+    renderApp(s);
+
+    await userEvent.click(within(screen.getByTestId('review-banner')).getByRole('button', { name: 'Start review' }));
+    expect(screen.getByTestId('win-message').textContent).toMatch(/finished|focus|quiet/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const loose = screen.getAllByTestId('loose-end').find((el) => el.textContent?.includes('Lab report'))!;
+    expect(loose).toHaveTextContent('The deadline has passed.');
+    await userEvent.click(within(loose).getByRole('button', { name: 'Move deadline' }));
+    expect(loose).toHaveTextContent(/New deadline/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add as task' }));
+    expect(await screen.findByText('Inbox is empty. Nice.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('img', { name: 'Planned focus per day' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Start the week' }));
+
+    expect(screen.queryByTestId('review-banner')).not.toBeInTheDocument();
+    await userEvent.click(tab('Tasks'));
+    expect(screen.getByRole('heading', { name: 'Plan spring schedule' })).toBeInTheDocument();
+  });
+});
+
+describe('Week grid and appearance', () => {
+  it('shows a calendar grid by default with a now line, and can switch to a list', async () => {
+    localStorage.removeItem('momentum.weekView');
+    renderApp(demoState(NOW));
+    await userEvent.click(tab('Week'));
+    const cols = screen.getAllByTestId('day');
+    expect(cols).toHaveLength(7);
+    expect(cols[0].classList.contains('wgrid-col')).toBe(true);
+    expect(within(cols[0]).getByLabelText(/^Now,/)).toBeInTheDocument();
+    expect(cols.some((c) => c.querySelector('.gblock.kind-focus'))).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getAllByTestId('day')[0].classList.contains('wgrid-col')).toBe(false);
+    expect(localStorage.getItem('momentum.weekView')).toBe('list');
+    localStorage.removeItem('momentum.weekView');
+  });
+
+  it('cycles the theme from the top bar and applies it to the page', async () => {
+    renderApp(demoState(NOW));
+    const btn = () => screen.getByRole('button', { name: /^Theme:/ });
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    await userEvent.click(btn());
+    expect(document.documentElement.dataset.theme).toBe('light');
+    await userEvent.click(btn());
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await userEvent.click(btn());
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it('draws the estimate-accuracy trend chart from demo history', async () => {
+    renderApp(demoState(NOW));
+    await userEvent.click(tab('Insights'));
+    expect(screen.getByTestId('trend-chart')).toHaveAccessibleName(/raw guesses \d+%, after correction \d+%/);
+  });
+});

@@ -38,19 +38,25 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 ### 4. The week plan (3:00–4:00)
 **Show:** Week tab.
 **Point out:** classes as Busy blocks (imported from .ics; show Settings → Import briefly), work spread across days instead of one marathon, a movement block before a hard block, wind-down every night, the daily focus total per day.
+**Point out:** the calendar grid (blocks drawn on a time axis, red now line); toggle to List to show the alternative.
 **Then:** type feedback, e.g. "Keep Wednesday evenings free, I have work" → Update my plan. Show the reply and the plan changing. Show the new no-work time in Settings.
 
 ### 5. Focus mode and learning (4:00–5:15)
 **Show:** Today → the next block card (first step and if-then plan visible) → **Just 5 minutes** (explain: starting is the hardest part).
 **Show:** the ring timer. Press **I'm stuck**, type "I don't know where to start", show the smaller step.
 **Then:** press **Finished this step** (if needed, explain you're finishing early for the demo). Show the summary: your estimate, actual, signed difference, and the multiplier changing.
-**Show:** Insights: multipliers per category, and "Is the learning helping?" (raw error vs. corrected error from replaying history).
+**Show:** the "How was your focus?" rating (explain: after 5 ratings, hard work moves to your best hours). Inside Focus mode, open "Distracting thought? Park it" and park one thought without leaving the timer.
+**Show:** Insights: multipliers per category, "Is the learning helping?" (raw error vs. corrected error from replaying history), and the trend chart where the corrected line sits below your raw guesses.
+
+### 5b. Weekly review (about 45 seconds; trim section 3 if short on time)
+**Show:** Today → "Time for your weekly review" banner → Start review. Walk the four steps: wins (kind wording, no streaks), a loose end (move its deadline or drop it), the parked thought from Focus mode becoming a task, next week's load chart → Start the week. Mention the research link: a regular planning routine is the core of CBT for adult ADHD.
+**Optional:** flip the theme toggle in the top bar.
 
 ### 6. How it's validated (5:15–6:30)
 **Show:** terminal.
-- `npm test` → 112 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- `npm test` → 137 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
-- `npm run test:e2e` → 20 pass (10 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
+- `npm run test:e2e` → 24 pass (12 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
 - Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that `npm run test:all` runs everything in one command.
 
 ### 7. Wrap-up (6:30–7:00)
