@@ -123,6 +123,14 @@ export interface InboxItem {
 
 export type Theme = 'system' | 'light' | 'dark';
 
+/** One fixed-size page of the journal. Private: never sent to the assistant. */
+export interface JournalPage {
+  id: string;
+  text: string;
+  /** Short label for a bookmarked page, e.g. "Thoughts on changing majors". */
+  bookmark?: string;
+}
+
 export interface AppState {
   version: 1;
   tasks: Task[];
@@ -137,6 +145,8 @@ export interface AppState {
   inbox: InboxItem[];
   /** When the weekly planning ritual was last finished. */
   lastReviewAt?: string;
+  /** Journal pages, in book order. */
+  journal: JournalPage[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {

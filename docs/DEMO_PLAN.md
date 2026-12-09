@@ -50,17 +50,21 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 **Show:** the ring timer. Press **I'm stuck**, type "I don't know where to start", show the smaller step.
 **Then:** press **Finished this step** (if needed, explain you're finishing early for the demo). Show the summary: your estimate, actual, signed difference, and the multiplier changing.
 **Show:** the "How was your focus?" rating (explain: after 5 ratings, hard work moves to your best hours). Inside Focus mode, open "Distracting thought? Park it" and park one thought without leaving the timer.
-**Show:** Insights: multipliers per category, "Is the learning helping?" (raw error vs. corrected error from replaying history), and the trend chart where the corrected line sits below your raw guesses.
+**Show:** Insights (the button in the top bar opens it as a pop-up): multipliers per category, "Is the learning helping?" (raw error vs. corrected error from replaying history), and the trend chart where the corrected line sits below your raw guesses.
 
 ### 5b. Weekly review (about 45 seconds; trim section 3 if short on time)
 **Show:** Today → "Time for your weekly review" banner → Start review. Walk the four steps: wins (kind wording, no streaks), a loose end (move its deadline or drop it), the parked thought from Focus mode becoming a task, next week's load chart → Start the week. Mention the research link: a regular planning routine is the core of CBT for adult ADHD.
 **Optional:** flip the theme toggle in the top bar.
 
+### 5c. Journal (about 20 seconds)
+**Show:** the Journal tab. Write a date and a few lines, keep typing past the bottom so the writing continues on the next page, turn the page, and bookmark it.
+**Say:** not every thought is a task. This is a private notebook in the app I already have open, so it's always with me. It never leaves the device.
+
 ### 6. How it's validated (5:15–6:30)
 **Show:** terminal.
-- `npm test` → 153 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- `npm test` → 172 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
-- `npm run test:e2e` → 28 pass (14 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
+- `npm run test:e2e` → 32 pass (16 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
 - Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that `npm run test:all` runs everything in one command.
 
 ### 7. Wrap-up (6:30–7:00)

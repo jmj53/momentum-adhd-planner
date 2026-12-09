@@ -6,8 +6,8 @@ How we know Momentum works. The approach: keep every decision the app makes in *
 
 | Suite | Count | Result |
 |---|---|---|
-| Unit + property + component (Vitest) | 153 tests, 12 files | All pass |
-| End-to-end (Playwright) | 14 flows × 2 devices (desktop, Pixel 7) = 28 | All pass |
+| Unit + property + component (Vitest) | 172 tests, 13 files | All pass |
+| End-to-end (Playwright) | 16 flows × 2 devices (desktop, Pixel 7) = 32 | All pass |
 | Typecheck (TypeScript strict) | whole project | Clean |
 | Live AI checks | 6 tests | Run by the user with their own API key |
 
@@ -111,8 +111,12 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 9. Plan exports to a valid .ics download.
 10. Quick capture from the floating button → review banner says a thought is waiting → full weekly review → inbox item becomes a task → banner gone, and still gone after reload.
 11. Week grid: today's column has a now line, blocks are positioned by time; theme switch to dark changes the page colors and survives reload.
-12. Tutorial: with one real captured thought, the tour runs all 27 steps. For every step, the popup is fully on screen, the spotlight sits exactly on the feature being explained, and that feature is scrolled into view. After Finish, the real thought is back and none of the sample tasks or inbox items remain.
+12. Tutorial: with one real captured thought, the tour runs all 30 steps. For every step, the popup is fully on screen, the spotlight sits exactly on the feature being explained, and that feature is scrolled into view. After Finish, the real thought is back and none of the sample tasks or inbox items remain.
 13. Closing the page mid-tutorial: reloading on the sample-data inbox step brings back the real (empty) data, and the first-launch offer does not reappear.
+14. Journal: typing a long entry (about 1,300 characters) one key at a time. The writing carries on to the next page(s) by itself (2 pages on desktop, 3 on the narrower phone pages), the caret follows onto the last page and the book turns to it, page 1 has nothing hidden past its bottom edge, and no words are lost or reordered across the breaks. Then page 1 is bookmarked, the page is reloaded, and the bookmark list jumps back to it.
+15. Insights opens as a pop-up from the top bar and closes.
+
+**Journal** ([`tests/unit/journal.test.ts`](../tests/unit/journal.test.ts)). The page logic is pure: "does this fit on a page?" is passed in, so tests use a character limit while the app measures a hidden page-sized textarea. Checks: breaks fall between words or at line breaks (mid-word only for a word longer than a page); overflow cascades through full pages and puts carried text before the next page's writing; the caret follows text onto the next page only when typing at the end; bookmarks stay on their page; and a **property test** (300 random journals and page sizes) confirms every page fits afterwards and no word is lost or reordered. The journal is saved by the reducer, survives a backup round trip, and malformed or missing journal data loads safely. Component tests write on a page, bookmark it, turn the page, and jump back through the bookmark list.
 
 **Guided tutorial** ([`tests/unit/tour.test.ts`](../tests/unit/tour.test.ts), plus three component tests in `ui.test.tsx`). The tutorial swaps in sample data, so the main risk is losing the user's real data; the second risk is a popup pointing at nothing after a screen changes. Checks:
 
@@ -121,7 +125,7 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 - Every research citation points at a real finding, and the finding headings in the tour match `docs/RESEARCH.md` word for word, so the links' anchors resolve.
 - Popup placement math: centered with no target, below when it fits, above otherwise, pinned to the bottom for tall targets, never off the side of the screen.
 - Data safety: the real data is backed up before sample data loads; Finish, Skip and Escape all restore it; if the page closes mid-tour, the next load restores the backup instead of the sample data.
-- Component test: clicks through all 27 steps, checking each title, counter, research link and target, then confirms the real task is back. Back, Escape, Skip, the inert app behind the tour, and the once-only first-launch offer are tested too.
+- Component test: clicks through all 30 steps, checking each title, counter, research link and target, then confirms the real task is back. Back, Escape, Skip, the inert app behind the tour, and the once-only first-launch offer are tested too.
 
 ## 7. Manual checks done during development
 

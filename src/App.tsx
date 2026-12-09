@@ -6,6 +6,7 @@ import { TOUR_STEPS, type TourView } from './lib/tour';
 import type { Theme } from './lib/types';
 import { Focus, type FocusTarget } from './screens/Focus';
 import { Insights } from './screens/Insights';
+import { Journal } from './screens/Journal';
 import { Review } from './screens/Review';
 import { SettingsScreen } from './screens/Settings';
 import { Tasks } from './screens/Tasks';
@@ -13,13 +14,13 @@ import { Today } from './screens/Today';
 import { Week } from './screens/Week';
 import { useStore } from './store';
 
-export type Tab = 'today' | 'tasks' | 'week' | 'insights' | 'settings';
+export type Tab = 'today' | 'tasks' | 'week' | 'journal' | 'settings';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'week', label: 'Week' },
-  { id: 'insights', label: 'Insights' },
+  { id: 'journal', label: 'Journal' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -28,7 +29,7 @@ const THEME_ICON: Record<Theme, string> = { system: 'auto', light: 'sun', dark: 
 const THEME_LABEL: Record<Theme, string> = { system: 'Theme: match system', light: 'Theme: light', dark: 'Theme: dark' };
 
 const OFFER_KEY = 'momentum.tourOffered';
-const TAB_OF_VIEW: Record<TourView, Tab | null> = { today: 'today', tasks: 'tasks', 'new-task': 'tasks', week: 'week', insights: 'insights', settings: 'settings', review: null, focus: null };
+const TAB_OF_VIEW: Record<TourView, Tab | null> = { today: 'today', tasks: 'tasks', 'new-task': 'tasks', week: 'week', journal: 'journal', insights: 'week', settings: 'settings', review: null, focus: null };
 
 function offerSeen(): boolean {
   try {
@@ -54,6 +55,7 @@ export function App() {
   const [reviewing, setReviewing] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
+  const [insightsOpen, setInsightsOpen] = useState(false);
   const [offered, setOffered] = useState(offerSeen);
   const theme = state.settings.theme ?? 'system';
   useTheme(theme);
@@ -78,6 +80,7 @@ export function App() {
 
   const stopTour = () => {
     endTour();
+    setInsightsOpen(false);
     setTourIndex(null);
     goTo('today');
   };
@@ -87,6 +90,7 @@ export function App() {
   const shownTab = tourView ? TAB_OF_VIEW[tourView] ?? tab : tab;
   const shownReview = tourView ? tourView === 'review' : reviewing;
   const shownNewTask = tourView ? tourView === 'new-task' : newTask;
+  const shownInsights = tourView ? tourView === 'insights' : insightsOpen;
   const tourFocus: FocusTarget | null = (() => {
     if (tourView !== 'focus') return null;
     const block = state.plan?.blocks.find((b) => b.kind === 'focus' && b.taskId && b.subtaskId);
@@ -114,10 +118,13 @@ export function App() {
 
   return (
     <>
-      <div className="app" inert={touring}>
+      <div className="app" inert={touring || shownInsights}>
         <header className="topbar">
           <span className="brand">Momentum</span>
           <div className="row tight">
+            <button className="ghost tutorial-btn" data-tour="insights-button" aria-haspopup="dialog" onClick={() => setInsightsOpen(true)}>
+              <Icon name="insights" size={18} /> Insights
+            </button>
             <button className="ghost tutorial-btn" data-tour="tutorial-button" onClick={startTour}>
               <Icon name="help" size={18} /> Tutorial
             </button>
@@ -136,7 +143,7 @@ export function App() {
                 {shownTab === 'today' && <Today onStartFocus={setFocus} goTo={goTo} onReview={() => setReviewing(true)} />}
                 {shownTab === 'tasks' && <Tasks onStartFocus={setFocus} startNew={shownNewTask} />}
                 {shownTab === 'week' && <Week onReview={() => setReviewing(true)} />}
-                {shownTab === 'insights' && <Insights />}
+                {shownTab === 'journal' && <Journal />}
                 {shownTab === 'settings' && <SettingsScreen />}
               </>
             )}
@@ -156,7 +163,31 @@ export function App() {
           })}
         </nav>
       </div>
+      {shownInsights && (
+        <div inert={touring}>
+          <InsightsSheet onClose={() => setInsightsOpen(false)} />
+        </div>
+      )}
       {tour}
     </>
+  );
+}
+
+/** Insights as a pop-up page over the current screen, opened from the top bar. */
+function InsightsSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Insights">
+        <button className="icon ghost sheet-close" aria-label="Close insights" onClick={onClose} autoFocus>
+          <Icon name="close" size={22} />
+        </button>
+        <Insights />
+      </div>
+    </div>
   );
 }

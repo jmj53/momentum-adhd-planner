@@ -68,8 +68,10 @@ export async function setApiKey(page: Page) {
   await page.getByLabel('Anthropic API key (optional)').fill('sk-ant-test-not-real');
 }
 
-export async function openTab(page: Page, name: 'Today' | 'Tasks' | 'Week' | 'Insights' | 'Settings') {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
+export async function openTab(page: Page, name: 'Today' | 'Tasks' | 'Week' | 'Journal' | 'Insights' | 'Settings') {
+  // Insights is a pop-up opened from the top bar; the rest are bottom tabs.
+  if (name === 'Insights') await page.getByRole('banner').getByRole('button', { name: 'Insights' }).click();
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
 }
 
 /** Create the essay task through the AI breakdown flow. */

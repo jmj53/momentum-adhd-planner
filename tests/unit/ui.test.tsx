@@ -50,7 +50,7 @@ describe('App with demo data', () => {
 
   it('shows learned multipliers and the backtest on Insights', async () => {
     renderApp(demoState(NOW));
-    await userEvent.click(tab('Insights'));
+    await userEvent.click(screen.getByRole('button', { name: 'Insights' }));
     expect(screen.getByTestId('factor-writing').textContent).toMatch(/×1\.[3-9]/);
     expect(screen.getByTestId('corrected-error')).toBeInTheDocument();
   });
@@ -221,7 +221,7 @@ describe('Week grid and appearance', () => {
 
   it('draws the estimate-accuracy trend chart from demo history', async () => {
     renderApp(demoState(NOW));
-    await userEvent.click(tab('Insights'));
+    await userEvent.click(screen.getByRole('button', { name: 'Insights' }));
     expect(screen.getByTestId('trend-chart')).toHaveAccessibleName(/raw guesses \d+%, after correction \d+%/);
   });
 });
@@ -240,7 +240,7 @@ describe('Guided tutorial', () => {
       </StoreProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
-    const dialog = () => screen.getByRole('dialog');
+    const dialog = () => within(screen.getByTestId('tour')).getByRole('dialog');
     expect(dialog()).toHaveAccessibleName(TOUR_STEPS[0].title);
     expect(storage.getItem(TOUR_BACKUP_KEY)).toContain('My real task');
 
@@ -290,5 +290,39 @@ describe('Guided tutorial', () => {
     renderApp(initialState());
     expect(screen.queryByRole('region', { name: 'Tour offer' })).toBeNull();
     localStorage.removeItem('momentum.tourOffered');
+  });
+});
+
+describe('Journal', () => {
+  it('replaces the Insights tab; Insights opens as a pop-up from the top bar', async () => {
+    renderApp(demoState(NOW));
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button', { name: 'Insights' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Insights' }));
+    const sheet = screen.getByRole('dialog', { name: 'Insights' });
+    expect(within(sheet).getByTestId('factor-writing')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Insights' })).toBeNull();
+  });
+
+  it('writes on pages, bookmarks one, and jumps back to it from the list', async () => {
+    localStorage.removeItem('momentum.journalPage');
+    renderApp(initialState());
+    await userEvent.click(tab('Journal'));
+    await userEvent.type(screen.getByLabelText('Journal page 1'), 'December 7{Enter}A quiet morning.');
+    expect(screen.getByLabelText('Journal page 1')).toHaveValue('December 7\nA quiet morning.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bookmark page 1' }));
+    await userEvent.type(screen.getByLabelText('What is this page about?'), 'Quiet mornings{Enter}');
+    expect(screen.getByRole('button', { name: /^Bookmark: Quiet mornings/ })).toBeInTheDocument();
+
+    // Turn to page 2 (one page at a time at this screen size) and write there.
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await userEvent.type(screen.getByLabelText('Journal page 2'), 'Second page');
+    expect(screen.queryByLabelText('Journal page 1')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /Bookmarks \(1\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Quiet mornings/ }));
+    expect(screen.getByLabelText('Journal page 1')).toHaveValue('December 7\nA quiet morning.');
+    localStorage.removeItem('momentum.journalPage');
   });
 });

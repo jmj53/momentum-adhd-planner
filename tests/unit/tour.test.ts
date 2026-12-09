@@ -26,7 +26,7 @@ describe('tour steps', () => {
 
   it('covers every tab and full-screen view', () => {
     const views = new Set(TOUR_STEPS.map((s) => s.view));
-    for (const v of ['today', 'tasks', 'new-task', 'week', 'review', 'focus', 'insights', 'settings']) expect(views).toContain(v);
+    for (const v of ['today', 'tasks', 'new-task', 'week', 'review', 'focus', 'journal', 'insights', 'settings']) expect(views).toContain(v);
   });
 
   it('starts with a centered welcome and ends on the Tutorial button', () => {

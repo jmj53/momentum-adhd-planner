@@ -20,7 +20,16 @@ function scrollToFit(el: HTMLElement, popupHeight: number) {
   const pair = r.height + PAD * 2 + GAP + popupHeight;
   const desiredTop = pair + GAP * 2 <= vh ? (vh - pair) / 2 + PAD : GAP + PAD;
   const dy = r.top - desiredTop;
-  if (Math.abs(dy) > 1 && typeof window.scrollBy === 'function' && !navigator.userAgent.includes('jsdom')) window.scrollBy({ top: dy, behavior: 'instant' });
+  if (Math.abs(dy) <= 1 || navigator.userAgent.includes('jsdom')) return;
+  // Scroll whatever holds the target: a pop-up panel, or the page itself.
+  let box = el.parentElement;
+  while (box && box !== document.body) {
+    const oy = getComputedStyle(box).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  if (box && box !== document.body) box.scrollBy({ top: dy, behavior: 'instant' });
+  else window.scrollBy({ top: dy, behavior: 'instant' });
 }
 
 /**

@@ -20,11 +20,12 @@ It started as a reminders app proposal. After [researching what actually helps p
 | Working memory overload: stray thoughts derail focus | **Quick capture** button on every screen, and "Park a thought" inside Focus mode. Thoughts go to an inbox to sort later. |
 | Planning routines are the core of CBT for adult ADHD | A **weekly review** (about 5 minutes): see your wins, decide on loose ends (missed deadlines, work that won't fit, tasks untouched for a week), empty the inbox, and check next week. Today shows a banner when it's due. |
 | Everyone focuses better at different times | Rate each session (Scattered / Okay / Locked in). After 5 ratings, demanding steps go in your best hours. Work is levelled across the week instead of front-loaded. |
+| Thoughts about life that aren't tasks, with nothing to write them on | A private **Journal** tab that works like a paper notebook: lined, fixed-size pages you date yourself, writing that carries on to the next page when one fills up, page-turn animation (two-page spread on wide screens, swipe on phones), and labeled bookmarks you can jump back to. It never leaves the device and is never sent to the assistant; it is included in backups. |
 | Schedules need adjusting | Tell the assistant in plain words ("keep Friday evenings free", "days are too packed") and it changes the settings and re-plans. |
 
 **Free by default.** Everything works without an API key or internet connection: a built-in assistant breaks tasks down from templates (it reads sizes like "5-page", "1500 words", or "chapters 3-6"), suggests smaller steps when you're stuck, and understands schedule feedback like "no work Friday after 5pm" or "days are too packed". Adding an Anthropic API key in Settings switches to Claude, which handles unusual tasks and free-form feedback better.
 
-A **Tutorial** button in the top bar runs a guided tour (27 short steps) of every screen on sample data, explaining how each feature works and which research finding it comes from; your own data is restored when it ends. New users are offered it on first launch.
+A **Tutorial** button in the top bar runs a guided tour (30 short steps) of every screen on sample data, explaining how each feature works and which research finding it comes from; your own data is restored when it ends. New users are offered it on first launch.
 
 Other features: a calendar-style Week grid (or a list), import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, an estimate-accuracy trend chart, backups, light/dark/system theme, installable on a phone (PWA), works offline except for Claude.
 
@@ -99,9 +100,10 @@ src/
     timer.ts        focus timer math
     review.ts       weekly review: wins, loose ends, when it's due
     grid.ts         Week grid layout math
+    journal.ts      journal page layout: overflow to the next page, bookmarks
     tour.ts         tutorial steps, research citations, popup placement
     demo.ts         sample data
-  screens/        Today, Tasks, Focus, Week, Insights, Settings, Review
+  screens/        Today, Tasks, Focus, Week, Journal, Insights (pop-up), Settings, Review
   components/     tutorial overlay, capture button, feedback box, icons, block row
   store.tsx       React context: state, auto-replan, assistant
 tests/

@@ -261,7 +261,7 @@ test('the tutorial highlights every feature on sample data, then restores your d
   await page.getByRole('button', { name: 'Quick capture' }).click();
 
   await page.getByRole('button', { name: 'Tutorial' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByTestId('tour').getByRole('dialog');
   const vp = page.viewportSize()!;
   for (let i = 0; i < TOUR_STEPS.length; i++) {
     const step = TOUR_STEPS[i];
@@ -304,4 +304,51 @@ test('closing the page mid-tutorial still brings your data back', async ({ page 
   await expect(page.getByRole('heading', { name: "Let's get one thing moving" })).toBeVisible();
   // The first-launch offer was answered, so it does not come back.
   await expect(page.getByRole('region', { name: 'Tour offer' })).toHaveCount(0);
+});
+
+test('journal: writing past the bottom of a page continues on the next, bookmarks jump back, and it survives a reload', async ({ page }) => {
+  await openTab(page, 'Journal');
+  const sentence = 'Some days my head is so full that writing it down is the only way to quiet it. ';
+  const page1 = page.getByLabel('Journal page 1');
+  await page1.click();
+  const text = `December 7
+${sentence.repeat(16)}The end.`;
+  await page1.pressSequentially(text, { delay: 0 });
+
+  // The writing carried on to the following page(s) (a phone's narrower pages
+  // need more of them), and the caret followed it, turning pages as needed.
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('momentum.v1')!).journal.map((p: { text: string }) => p.text) as string[]);
+  const written = saved.filter((t) => t.trim());
+  expect(written.length).toBeGreaterThanOrEqual(2);
+  expect(written.at(-1)).toMatch(/The end\.$/);
+  await expect(page.getByLabel(`Journal page ${written.length}`)).toBeFocused();
+  // No words were lost or reordered across the page breaks.
+  expect(written.join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' '));
+
+  // Page 1 is full and nothing is hidden past its bottom edge.
+  // Turn back to page 1 (each turn animates, so retry until it settles).
+  await expect(async () => {
+    if (!(await page1.isVisible())) await page.getByRole('button', { name: 'Previous page' }).click({ timeout: 1000 });
+    await expect(page1).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  expect(await page1.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 1)).toBe(true);
+
+  // Bookmark page 1, go elsewhere, come back through the bookmark list.
+  await page.getByRole('button', { name: 'Bookmark page 1' }).click();
+  await page.getByLabel('What is this page about?').fill('A full head');
+  await page.getByRole('button', { name: 'Save bookmark' }).click();
+  await page.reload();
+  await openTab(page, 'Journal');
+  await page.getByRole('button', { name: /Bookmarks \(1\)/ }).click();
+  await page.getByRole('button', { name: 'A full head', exact: true }).click();
+  await expect(page.getByLabel('Journal page 1')).toHaveValue(/^December 7\n/);
+  await expect(page.getByRole('button', { name: /^Bookmark: A full head/ })).toBeVisible();
+});
+
+test('Insights opens as a pop-up from the top bar', async ({ page }) => {
+  await openTab(page, 'Insights');
+  const sheet = page.getByRole('dialog', { name: 'Insights' });
+  await expect(sheet.getByRole('heading', { name: 'Your time multipliers' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close insights' }).click();
+  await expect(sheet).toHaveCount(0);
 });

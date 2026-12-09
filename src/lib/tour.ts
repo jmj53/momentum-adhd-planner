@@ -2,10 +2,11 @@
 // Kept free of React so it can be unit tested.
 
 import { demoState } from './demo';
+import { addDays } from './time';
 import type { AppState } from './types';
 
 /** Where the app has to be for a step: a tab, or one of the full-screen views. */
-export type TourView = 'today' | 'tasks' | 'new-task' | 'week' | 'review' | 'focus' | 'insights' | 'settings';
+export type TourView = 'today' | 'tasks' | 'new-task' | 'week' | 'review' | 'focus' | 'journal' | 'insights' | 'settings';
 
 export interface TourStep {
   id: string;
@@ -170,6 +171,22 @@ export const TOUR_STEPS: TourStep[] = [
     research: [5],
   },
   {
+    id: 'journal', view: 'journal', target: 'journal-book',
+    title: 'Your journal',
+    body: 'Not every thought is a task. The Journal is a private notebook for everything else. Write on the lined pages and add the date yourself, like a paper journal. When a page fills up, your writing carries on to the next one. Turn pages with Back and Next, by swiping on a phone, or with Page Up and Page Down.',
+    why: 'A thought you write down stops circling in your head. Keeping the journal in an app you already open means it is always with you.',
+  },
+  {
+    id: 'journal-bookmarks', view: 'journal', target: 'journal-bookmarks',
+    title: 'Bookmark a page',
+    body: 'Tap the ribbon at the top of a page and give it a short label, like "Thinking about changing majors". Bookmarks lists them so you can jump straight back. The journal stays on this device, is included in your backups, and is never sent to the assistant.',
+  },
+  {
+    id: 'insights-button', view: 'week', target: 'insights-button',
+    title: 'Insights',
+    body: 'Insights opens as a pop-up from this button. It shows what Momentum has learned about how long things take you.',
+  },
+  {
     id: 'focus-bars', view: 'insights', target: 'focus-bars',
     title: 'Insights: focus time',
     body: 'Your focus minutes for the last 7 days. Your focus block length adapts to how long you usually stay in a session.',
@@ -233,8 +250,18 @@ export function tourState(now: Date, keep: Partial<AppState['settings']>): AppSt
       { id: 'inbox_tour_1', text: 'Email the TA about the extension', at: now.toISOString() },
       { id: 'inbox_tour_2', text: 'Buy a birthday card for Sam', at: now.toISOString() },
     ],
+    journal: [
+      { id: 'page_tour_1', text: `${day(now, -6)}
+First real snow today. I walked the long way to class just to see it. I always forget how much better I feel when I go outside before sitting down to work.` },
+      { id: 'page_tour_2', text: `${day(now, -3)}
+Talked to my advisor about switching to cognitive science. I didn't expect to feel this relieved just saying it out loud. Need to think about what I'd lose and what I'd gain.`, bookmark: 'Thinking about changing majors' },
+      { id: 'page_tour_3', text: `${day(now, -1)}
+Good day. Finished the lab report a day early, which has never happened.` },
+    ],
   };
 }
+
+const day = (now: Date, offset: number) => addDays(now, offset).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 
 export interface Rect { top: number; left: number; width: number; height: number }
 

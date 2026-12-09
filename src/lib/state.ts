@@ -1,6 +1,6 @@
 // App state reducer. Pure, so it is unit-tested directly.
 
-import { DEFAULT_SETTINGS, type AppState, type BusyEvent, type FocusSession, type InboxItem, type Plan, type Settings, type Task } from './types';
+import { DEFAULT_SETTINGS, type AppState, type BusyEvent, type FocusSession, type InboxItem, type JournalPage, type Plan, type Settings, type Task } from './types';
 
 export const STORAGE_KEY = 'momentum.v1';
 /** The user's real data while the tutorial shows sample data. */
@@ -17,6 +17,7 @@ export function initialState(): AppState {
     feedbackLog: [],
     onboarded: false,
     inbox: [],
+    journal: [],
   };
 }
 
@@ -37,6 +38,7 @@ export type Action =
   | { type: 'addInbox'; item: InboxItem }
   | { type: 'removeInbox'; id: string }
   | { type: 'finishReview'; at: string }
+  | { type: 'setJournal'; pages: JournalPage[] }
   | { type: 'replaceState'; state: AppState };
 
 function withCompletion(task: Task, at: string): Task {
@@ -112,6 +114,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, inbox: state.inbox.filter((i) => i.id !== action.id) };
     case 'finishReview':
       return { ...state, lastReviewAt: action.at };
+    case 'setJournal':
+      return { ...state, journal: action.pages };
     case 'replaceState':
       return action.state;
   }
@@ -134,6 +138,9 @@ export function hydrate(raw: unknown): AppState {
     onboarded: !!r.onboarded,
     inbox: Array.isArray(r.inbox) ? r.inbox : [],
     lastReviewAt: typeof r.lastReviewAt === 'string' ? r.lastReviewAt : undefined,
+    journal: Array.isArray(r.journal)
+      ? r.journal.filter((p): p is JournalPage => !!p && typeof p.id === 'string' && typeof p.text === 'string')
+      : [],
   };
 }
 

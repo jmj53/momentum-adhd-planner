@@ -295,3 +295,71 @@ button svg { vertical-align: -0.2em; }
 .tour-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-progress span { transition: none; } }
 @media (max-width: 480px) { .tutorial-btn { padding: 0.4rem 0.6rem; } }
+
+/* Journal: a paper notebook. */
+:root { --paper: #fffdf7; --ink: #26303f; --rule: #dbe3f0; --margin-line: #efb4ad; --jline: 30px; --jlines: 16; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --paper: #1f2330; --ink: #e4e7ee; --rule: #30374a; --margin-line: #6b3a3a; }
+}
+:root[data-theme='dark'] { --paper: #1f2330; --ink: #e4e7ee; --rule: #30374a; --margin-line: #6b3a3a; }
+
+.jbook { position: relative; display: flex; margin: 0.6rem auto; perspective: 2200px; }
+.jbook.single { width: min(440px, 100%); }
+.jbook.spread { width: fit-content; }
+.jpage-wrap { width: min(440px, 100%); }
+.jbook.single .jpage-wrap { width: 100%; }
+.jbook.spread .jpage-wrap { flex: none; width: min(440px, calc((100vw - 3rem) / 2)); }
+.jpage {
+  position: relative; background: var(--paper); color: var(--ink); border: 1px solid var(--border);
+  border-radius: 4px 12px 12px 4px; padding: 2.4rem 1rem 2.2rem 2.6rem; box-shadow: 0 2px 10px rgba(20, 25, 40, 0.12);
+}
+.jpage::before { content: ''; position: absolute; top: 0; bottom: 0; left: 2rem; width: 1px; background: var(--margin-line); }
+.jpage-wrap.left .jpage { border-radius: 12px 2px 2px 12px; box-shadow: inset -18px 0 22px -18px rgba(0, 0, 0, 0.25), 0 2px 10px rgba(20, 25, 40, 0.12); }
+.jpage-wrap.right .jpage { border-radius: 2px 12px 12px 2px; border-left: none; box-shadow: inset 18px 0 22px -18px rgba(0, 0, 0, 0.25), 0 2px 10px rgba(20, 25, 40, 0.12); }
+.jpage:focus-within { border-color: var(--accent); }
+.jpage-text, textarea.jpage-text {
+  display: block; width: 100%; height: calc(var(--jline) * var(--jlines)); min-height: 0; margin: 0; padding: 0;
+  border: none; border-radius: 0; resize: none; overflow: hidden; color: var(--ink);
+  font: 17px/var(--jline) Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--jline) - 1px), var(--rule) calc(var(--jline) - 1px), var(--rule) var(--jline));
+  background-attachment: local;
+}
+textarea.jpage-text:focus-visible { outline: none; }
+.jpage-num { position: absolute; bottom: 0.6rem; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: var(--muted); }
+.jmeasure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+
+.jribbon {
+  position: absolute; top: -1px; right: 1.2rem; width: 22px; height: 34px; min-height: 0; padding: 0; border: none; border-radius: 0;
+  background: var(--border); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); cursor: pointer; z-index: 2;
+}
+.jribbon:hover { background: var(--accent-soft); }
+.jribbon.on { background: var(--danger); height: 46px; }
+.jribbon:focus-visible { outline-offset: 0; }
+.jmark-edit { position: absolute; top: 2.6rem; left: 0.6rem; right: 0.6rem; z-index: 3; box-shadow: var(--shadow); }
+.jmark-edit .row { margin: 0.4rem 0 0; }
+.jmark-dot { display: inline-block; width: 9px; height: 13px; background: var(--danger); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); margin-right: 0.3rem; }
+.jmarks .list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border); }
+.jnav { max-width: 880px; margin-inline: auto; }
+.center { text-align: center; }
+
+/* Page turn: a leaf rotates around the spine, front face then back face. */
+.jleaf { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; z-index: 4; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); animation-fill-mode: both; }
+.jleaf.right { left: 50%; width: 50%; transform-origin: left center; animation-name: jflip-fwd; }
+.jleaf.left { left: 0; width: 50%; transform-origin: right center; animation-name: jflip-back; }
+.jleaf.single { left: 0; width: 100%; transform-origin: left center; }
+.jleaf.single.next { animation-name: jflip-fwd; }
+.jleaf.single.prev { animation-name: jflip-in; }
+.jleaf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.jleaf-face .jpage { height: 100%; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
+.jleaf-face.back { transform: rotateY(180deg); }
+.jleaf.single .jleaf-face.back { background: var(--paper); border-radius: 12px 4px 4px 12px; }
+@keyframes jflip-fwd { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes jflip-back { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes jflip-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+
+/* Insights pop-up */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 24, 0.55); display: flex; justify-content: center; align-items: flex-start; animation: fade-in 0.15s ease-out; }
+.sheet { position: relative; width: min(880px, calc(100% - 1.5rem)); max-height: calc(100vh - 1.5rem); margin-top: 0.75rem; overflow-y: auto; background: var(--bg); border-radius: var(--radius); padding: 0.5rem 1rem 1.5rem; box-shadow: var(--shadow); }
+.sheet-close { position: sticky; top: 0; float: right; z-index: 2; background: var(--bg); }
+@media (max-width: 480px) { .tutorial-btn { font-size: 0.85rem; } .topbar .row.tight { gap: 0; } }
