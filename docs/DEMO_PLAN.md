@@ -60,9 +60,13 @@ Mention what was cut and why: body doubling (weak evidence), Canvas and app bloc
 **Show:** the Journal tab. Write a date and a few lines, keep typing past the bottom so the writing continues on the next page, turn the page, and bookmark it.
 **Say:** not every thought is a task. This is a private notebook in the app I already have open, so it's always with me. It never leaves the device.
 
+### 5d. The design (optional, about 20 seconds)
+**Show:** Today with the big green Start button, then the gear → Settings → Appearance → Motion.
+**Say:** the look came from a second research pass (docs/DESIGN.md). Adults with ADHD are slowed most by eye-catching things unrelated to the task, so each screen has one obvious next action in the only accent color, there are four tabs instead of five, nothing turns red when a plan slips, and all motion can be switched off.
+
 ### 6. How it's validated (5:15–6:30)
 **Show:** terminal.
-- `npm test` → 172 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
+- `npm test` → 175 tests pass. Open `tests/unit/scheduler.test.ts`, scroll to the property-based section: "for thousands of random weeks: no overlaps, no work during class or wind-down, deadlines met, caps respected, no work lost".
 - Tell the bug story: the .ics round-trip property test found a real escaping bug on its third random case (docs/VALIDATION.md).
 - `npm run test:e2e` → 32 pass (16 flows × desktop and phone), including one that runs everything with no API key and checks the browser made zero outside requests. Optionally run one headed: `npx playwright test -g "focus session" --headed --project=desktop` so viewers see the browser drive itself.
 - Mention the live checks against the real Claude API (`npm run test:live`) that check answer quality, and that `npm run test:all` runs everything in one command.

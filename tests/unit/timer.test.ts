@@ -37,4 +37,16 @@ describe('focus timer', () => {
     expect(fmtClock(65_000)).toBe('1:05');
     expect(fmtClock(25 * M)).toBe('25:00');
   });
+
+  it('moves the ring in whole-minute steps and flags the last five minutes', () => {
+    const t = startTimer(0, 25);
+    expect(view(t, 0).ringFraction).toBe(1);
+    // 30 s in: still 25 started minutes left, so the ring hasn't moved.
+    expect(view(t, 30_000).ringFraction).toBe(1);
+    expect(view(t, 61_000).ringFraction).toBeCloseTo(24 / 25);
+    expect(view(t, 19 * 60_000).endingSoon).toBe(false);
+    expect(view(t, 20 * 60_000).endingSoon).toBe(true);
+    expect(view(t, 25 * 60_000).endingSoon).toBe(false);
+    expect(view(t, 25 * 60_000).ringFraction).toBe(0);
+  });
 });

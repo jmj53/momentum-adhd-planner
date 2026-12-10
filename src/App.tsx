@@ -3,7 +3,7 @@ import { CaptureButton } from './components/Capture';
 import { Icon } from './components/Icon';
 import { Tour, TourOffer } from './components/Tour';
 import { TOUR_STEPS, type TourView } from './lib/tour';
-import type { Theme } from './lib/types';
+import type { Motion, Theme } from './lib/types';
 import { Focus, type FocusTarget } from './screens/Focus';
 import { Insights } from './screens/Insights';
 import { Journal } from './screens/Journal';
@@ -16,12 +16,12 @@ import { useStore } from './store';
 
 export type Tab = 'today' | 'tasks' | 'week' | 'journal' | 'settings';
 
+// Four bottom tabs (research: 3 to 5, fewer choices per screen). Settings lives behind the gear in the top bar.
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'week', label: 'Week' },
   { id: 'journal', label: 'Journal' },
-  { id: 'settings', label: 'Settings' },
 ];
 
 const NEXT_THEME: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
@@ -48,6 +48,15 @@ export function useTheme(theme: Theme) {
   }, [theme]);
 }
 
+/** Applies the motion setting to <html data-motion>; 'system' defers to prefers-reduced-motion. */
+export function useMotion(motion: Motion) {
+  useEffect(() => {
+    const el = document.documentElement;
+    if (motion === 'system') delete el.dataset.motion;
+    else el.dataset.motion = motion;
+  }, [motion]);
+}
+
 export function App() {
   const { state, dispatch, beginTour, endTour } = useStore();
   const [tab, setTab] = useState<Tab>('today');
@@ -59,6 +68,7 @@ export function App() {
   const [offered, setOffered] = useState(offerSeen);
   const theme = state.settings.theme ?? 'system';
   useTheme(theme);
+  useMotion(state.settings.motion ?? 'system');
 
   const goTo = (t: Tab, opts?: { newTask?: boolean }) => {
     setNewTask(!!opts?.newTask);
@@ -123,13 +133,23 @@ export function App() {
           <span className="brand">Momentum</span>
           <div className="row tight">
             <button className="ghost tutorial-btn" data-tour="insights-button" aria-haspopup="dialog" onClick={() => setInsightsOpen(true)}>
-              <Icon name="insights" size={18} /> Insights
+              <Icon name="insights" size={18} /> <span className="narrow-hide">Insights</span>
             </button>
             <button className="ghost tutorial-btn" data-tour="tutorial-button" onClick={startTour}>
               <Icon name="help" size={18} /> Tutorial
             </button>
             <button className="icon ghost" aria-label={THEME_LABEL[theme]} title={THEME_LABEL[theme]} onClick={() => dispatch({ type: 'updateSettings', patch: { theme: NEXT_THEME[theme] } })}>
               <Icon name={THEME_ICON[theme]} size={20} />
+            </button>
+            <button
+              className={`icon ghost${shownTab === 'settings' && !shownReview ? ' current' : ''}`}
+              data-tour="settings-button"
+              aria-label="Settings"
+              title="Settings"
+              aria-current={shownTab === 'settings' && !shownReview ? 'page' : undefined}
+              onClick={() => goTo('settings')}
+            >
+              <Icon name="settings" size={20} />
             </button>
           </div>
         </header>

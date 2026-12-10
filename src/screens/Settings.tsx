@@ -3,7 +3,7 @@ import { demoState } from '../lib/demo';
 import { importIcs } from '../lib/ics';
 import { exportData, hydrate, initialState } from '../lib/state';
 import { addDays, fmtDay, fmtTime, startOfDay, uid } from '../lib/time';
-import type { Settings, Theme } from '../lib/types';
+import type { Motion, Settings, Theme } from '../lib/types';
 import { PLAN_DAYS, useStore } from '../store';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -114,6 +114,14 @@ export function SettingsScreen() {
             <option value="dark">Dark</option>
           </select>
         </label>
+        <label>Motion
+          <select value={s.motion ?? 'system'} onChange={(e) => set({ motion: e.target.value as Motion })}>
+            <option value="system">Match my device</option>
+            <option value="reduce">Reduce motion (no animations)</option>
+            <option value="full">Full motion</option>
+          </select>
+        </label>
+        <p className="muted small">Reduce motion turns off page turns, slides and the moving timer sweep.</p>
       </div>
 
       <div className="card" data-tour="settings-sleep">

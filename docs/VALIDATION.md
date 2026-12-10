@@ -6,7 +6,7 @@ How we know Momentum works. The approach: keep every decision the app makes in *
 
 | Suite | Count | Result |
 |---|---|---|
-| Unit + property + component (Vitest) | 172 tests, 13 files | All pass |
+| Unit + property + component (Vitest) | 175 tests, 13 files | All pass |
 | End-to-end (Playwright) | 16 flows × 2 devices (desktop, Pixel 7) = 32 | All pass |
 | Typecheck (TypeScript strict) | whole project | Clean |
 | Live AI checks | 6 tests | Run by the user with their own API key |
@@ -94,7 +94,7 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 
 ## 6. User interface
 
-**Component tests** ([`tests/unit/ui.test.tsx`](../tests/unit/ui.test.tsx)) render the whole app with demo data, a fixed clock, and a fake assistant: Today's next-block card, Insights multipliers, Week with busy events, feedback changing settings, the add-task flow, the "didn't fit" notice, Focus mode logging +50% error, and the "I'm stuck" flow. Also: quick capture → inbox → "Make it a task" (item leaves the inbox on save); parking a thought in Focus mode without leaving the timer; the full weekly review (wins, moving a missed deadline, turning an inbox item into a task, "Start the week" hiding the banner); the Week grid with a now line and the Grid/List switch; the theme toggle cycling system → light → dark.
+**Component tests** ([`tests/unit/ui.test.tsx`](../tests/unit/ui.test.tsx)) render the whole app with demo data, a fixed clock, and a fake assistant: Today's next-block card, Insights multipliers, Week with busy events, feedback changing settings, the add-task flow, the "didn't fit" notice, Focus mode logging +50% error, and the "I'm stuck" flow. Also: quick capture → inbox → "Make it a task" (item leaves the inbox on save); parking a thought in Focus mode without leaving the timer; the full weekly review (wins, moving a missed deadline, turning an inbox item into a task, "Start the week" hiding the banner); the Week grid with a now line and the Grid/List switch; the theme toggle cycling system → light → dark; exactly four bottom tabs with Settings opened from the top-bar gear (marked as the current page); the Motion setting writing `data-motion` on the page. The timer tests check that the focus ring moves in whole-minute steps and that the five-minute warning appears only in the last five minutes.
 
 **Weekly review and grid logic** ([`tests/unit/review.test.ts`](../tests/unit/review.test.ts), [`tests/unit/grid.test.ts`](../tests/unit/grid.test.ts)): the week summary only counts work since the last review; loose ends find missed deadlines, work that won't fit, and tasks untouched for a week (but not new or started ones); the review is due after 6 days or on an unreviewed Sunday; grid positions are correct, clipped at the day edges, and (property test) always inside the column.
 
@@ -110,7 +110,7 @@ An end-to-end test runs the whole flow with no API key (break down, get unstuck,
 8. Manual task entry without AI, required first step enforced, data survives reload, completed tasks move to Finished.
 9. Plan exports to a valid .ics download.
 10. Quick capture from the floating button → review banner says a thought is waiting → full weekly review → inbox item becomes a task → banner gone, and still gone after reload.
-11. Week grid: today's column has a now line, blocks are positioned by time; theme switch to dark changes the page colors and survives reload.
+11. Week grid: today's column has a now line, blocks are positioned by time; theme switch to dark changes the page to the warm dark background and survives reload.
 12. Tutorial: with one real captured thought, the tour runs all 30 steps. For every step, the popup is fully on screen, the spotlight sits exactly on the feature being explained, and that feature is scrolled into view. After Finish, the real thought is back and none of the sample tasks or inbox items remain.
 13. Closing the page mid-tutorial: reloading on the sample-data inbox step brings back the real (empty) data, and the first-launch offer does not reappear.
 14. Journal: typing a long entry (about 1,300 characters) one key at a time. The writing carries on to the next page(s) by itself (2 pages on desktop, 3 on the narrower phone pages), the caret follows onto the last page and the book turns to it, page 1 has nothing hidden past its bottom edge, and no words are lost or reordered across the breaks. Then page 1 is bookmarked, the page is reloaded, and the bookmark list jumps back to it.

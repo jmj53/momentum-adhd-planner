@@ -5,7 +5,8 @@ import type { JournalPage } from '../lib/types';
 import { useStore } from '../store';
 
 const SPREAD_QUERY = '(min-width: 900px)';
-const FLIP_MS = 650;
+// Research: transitions of 200 to 400 ms; anything longer starts to feel like waiting.
+const FLIP_MS = 380;
 const POS_KEY = 'momentum.journalPage';
 
 function useMedia(query: string): boolean {
@@ -21,7 +22,13 @@ function useMedia(query: string): boolean {
   return m;
 }
 
-const reducedMotion = () => !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** True when animation should be skipped: the in-app Motion setting wins, otherwise the device setting. */
+export const reducedMotion = () => {
+  const pref = document.documentElement.dataset.motion;
+  if (pref === 'reduce') return true;
+  if (pref === 'full') return false;
+  return !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
 
 function savedPosition(): number | null {
   try {

@@ -195,13 +195,14 @@ export function Focus({ target, onExit }: { target: FocusTarget; onExit: () => v
       <div className="ring-wrap" data-tour="timer" role="timer" aria-live="off" aria-label={v.isUp ? `Over by ${fmtClock(v.overtimeMs)}` : `${fmtClock(v.remainingMs)} left`}>
         <svg viewBox="0 0 280 280" className="ring" aria-hidden="true">
           <circle cx="140" cy="140" r={R} className="ring-bg" />
-          <circle cx="140" cy="140" r={R} className={`ring-fg ${v.isUp ? 'up' : ''}`} strokeDasharray={C} strokeDashoffset={C * (1 - v.fractionLeft)} transform="rotate(-90 140 140)" />
+          <circle cx="140" cy="140" r={R} className={`ring-fg ${v.isUp ? 'up' : ''}`} strokeDasharray={C} strokeDashoffset={C * (1 - v.ringFraction)} transform="rotate(-90 140 140)" />
         </svg>
         <div className="ring-text">
           <span className="clock" data-testid="clock">{v.isUp ? `+${fmtClock(v.overtimeMs)}` : fmtClock(v.remainingMs)}</span>
           <span className="muted">{v.paused ? 'paused' : v.isUp ? 'over planned time' : 'left'}</span>
         </div>
       </div>
+      {v.endingSoon && !v.paused && <p className="muted" data-testid="ending-soon">About 5 minutes left. A good moment to find a stopping point.</p>}
 
       {v.isUp && (
         <div className="card notice" role="alert">

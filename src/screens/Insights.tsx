@@ -58,8 +58,8 @@ export function Insights() {
       {bt.n >= 3 && (
         <div className="card" data-tour="learning">
           <h2>Is the learning helping?</h2>
-          <p>Average error of your raw guesses: <strong>{bt.rawMape}%</strong></p>
-          <p>Average error after Momentum's correction: <strong data-testid="corrected-error">{bt.correctedMape}%</strong></p>
+          <p>How far off your raw guesses usually are: <strong>{bt.rawMape}%</strong></p>
+          <p>After Momentum learns your pattern: <strong data-testid="corrected-error">{bt.correctedMape}%</strong></p>
           <p className="muted small">Checked by replaying your last {bt.n} finished steps, each using only what was known before it.</p>
           {series.length >= 2 && <TrendChart series={series} />}
         </div>

@@ -27,6 +27,8 @@ It started as a reminders app proposal. After [researching what actually helps p
 
 A **Tutorial** button in the top bar runs a guided tour (30 short steps) of every screen on sample data, explaining how each feature works and which research finding it comes from; your own data is restored when it ends. New users are offered it on first launch.
 
+**Designed for ADHD attention.** A warm, paper-like look with one green accent reserved for the action to take now, four bottom tabs (Today, Tasks, Week, Journal) with Settings behind a gear in the top bar, readable type at explicit sizes, every text color passing WCAG AA contrast, and a Motion setting that turns all animation off. The choices and the research behind them are in [docs/DESIGN.md](docs/DESIGN.md).
+
 Other features: a calendar-style Week grid (or a list), import your calendar (.ics from Google, Outlook, or Apple), export the plan back as .ics, an estimate-accuracy trend chart, backups, light/dark/system theme, installable on a phone (PWA), works offline except for Claude.
 
 ## Quick start
@@ -38,7 +40,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Then open **Settings**:
+Then open **Settings** (the gear in the top-right corner):
 
 1. **Sleep and work hours.** Set wake time, bedtime, and when you're willing to work.
 2. **Calendar.** Export your calendar as `.ics` (Google Calendar: Settings → Import & export → Export) and import it.

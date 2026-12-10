@@ -41,6 +41,10 @@ export function view(t: TimerState, now: number) {
     overtimeMs: Math.max(0, -remaining),
     /** 1 at the start, 0 when time is up. */
     fractionLeft: planned > 0 ? Math.max(0, Math.min(1, remaining / planned)) : 0,
+    /** Like fractionLeft, but moves in whole-minute steps so the ring isn't in constant motion. */
+    ringFraction: planned > 0 ? Math.max(0, Math.min(1, (Math.ceil(Math.max(0, remaining) / 60_000) * 60_000) / planned)) : 0,
+    /** In the last five minutes: time to start wrapping up. */
+    endingSoon: remaining > 0 && remaining <= 5 * 60_000,
     isUp: remaining <= 0,
     paused: t.pausedAt !== null,
   };

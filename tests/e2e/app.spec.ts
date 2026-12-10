@@ -248,7 +248,7 @@ test('week grid shows the plan on a time axis and the theme can be switched', as
   await page.getByRole('button', { name: /^Theme:/ }).click(); // light -> dark
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // Colors fade over 0.2s, so poll until the dark background has settled.
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 21, 28)');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(27, 25, 21)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

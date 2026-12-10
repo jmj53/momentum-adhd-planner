@@ -64,13 +64,13 @@ export async function mockClaude(page: Page, opts: { status?: number } = {}): Pr
 }
 
 export async function setApiKey(page: Page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openTab(page, 'Settings');
   await page.getByLabel('Anthropic API key (optional)').fill('sk-ant-test-not-real');
 }
 
 export async function openTab(page: Page, name: 'Today' | 'Tasks' | 'Week' | 'Journal' | 'Insights' | 'Settings') {
-  // Insights is a pop-up opened from the top bar; the rest are bottom tabs.
-  if (name === 'Insights') await page.getByRole('banner').getByRole('button', { name: 'Insights' }).click();
+  // Insights (a pop-up) and Settings (the gear) open from the top bar; the rest are bottom tabs.
+  if (name === 'Insights' || name === 'Settings') await page.getByRole('banner').getByRole('button', { name, exact: true }).click();
   else await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
 }
 

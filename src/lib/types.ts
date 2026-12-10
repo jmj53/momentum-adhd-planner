@@ -85,6 +85,8 @@ export interface Settings {
   apiKey: string;
   model: string;
   theme: Theme;
+  /** 'system' follows the device's reduce-motion setting; 'reduce' turns animation off; 'full' keeps it on. */
+  motion: Motion;
 }
 
 export type BlockKind = 'focus' | 'break' | 'movement' | 'winddown';
@@ -122,6 +124,7 @@ export interface InboxItem {
 }
 
 export type Theme = 'system' | 'light' | 'dark';
+export type Motion = 'system' | 'reduce' | 'full';
 
 /** One fixed-size page of the journal. Private: never sent to the assistant. */
 export interface JournalPage {
@@ -167,4 +170,5 @@ export const DEFAULT_SETTINGS: Settings = {
   apiKey: '',
   model: 'claude-opus-5-5',
   theme: 'system',
+  motion: 'system',
 };

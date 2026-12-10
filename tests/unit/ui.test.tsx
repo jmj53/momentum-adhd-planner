@@ -37,6 +37,7 @@ function renderApp(state: AppState, now = () => NOW) {
   );
 }
 
+const gear = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Settings' });
 const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name });
 
 describe('App with demo data', () => {
@@ -63,8 +64,28 @@ describe('App with demo data', () => {
     await userEvent.type(screen.getByLabelText('Schedule feedback'), 'Days are too long');
     await userEvent.click(screen.getByRole('button', { name: 'Update my plan' }));
     expect(await screen.findByText('Shorter days from now on.')).toBeInTheDocument();
-    await userEvent.click(tab('Settings'));
+    await userEvent.click(gear());
     expect(screen.getByLabelText('Max focus per day (min)')).toHaveValue(120);
+  });
+
+  it('has four bottom tabs; Settings opens from the gear in the top bar', async () => {
+    renderApp(demoState(NOW));
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Today', 'Tasks', 'Week', 'Journal']);
+    await userEvent.click(gear());
+    expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
+    expect(gear()).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(tab('Today'));
+    expect(gear()).not.toHaveAttribute('aria-current');
+  });
+
+  it('applies the Motion setting to the page', async () => {
+    renderApp(demoState(NOW));
+    await userEvent.click(gear());
+    await userEvent.selectOptions(screen.getByLabelText('Motion'), 'reduce');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+    await userEvent.selectOptions(screen.getByLabelText('Motion'), 'system');
+    expect(document.documentElement.dataset.motion).toBeUndefined();
   });
 });
 
